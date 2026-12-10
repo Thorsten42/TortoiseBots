@@ -1,5 +1,6 @@
 
 #include "playerbot/GroupMembers.h"
+#include "runtime/CoreSqlColumns.h"
 #include "playerbot/playerbot.h"
 #include "GenericActions.h"
 #include "AttackAction.h"
@@ -234,8 +235,8 @@ bool InitializePetAction::isUseful()
             bool hasTamedPet = false;
             if (storedPetLookup.ShouldQuery(false, time(nullptr)))
             {
-                std::unique_ptr<QueryResult> queryResult(CharacterDatabase.PQuery("SELECT id, entry, owner "
-                                                                                    "FROM character_pet WHERE owner = '%u' AND (slot = '%u' OR slot > '%u') ",
+                std::unique_ptr<QueryResult> queryResult(CharacterDatabase.PQuery("SELECT id, entry, " TB_COL_PET_OWNER " "
+                                                                                    "FROM character_pet WHERE " TB_COL_PET_OWNER " = '%u' AND (slot = '%u' OR slot > '%u') ",
                                                                                     bot->GetGUIDLow(), PET_SAVE_AS_CURRENT, PET_SAVE_LAST_STABLE_SLOT));
 
                 if (queryResult)

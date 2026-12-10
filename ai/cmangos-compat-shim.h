@@ -836,13 +836,11 @@ struct CmangosGOStorageProxy
     template<typename T = GameObjectInfo>
 #ifdef TORTOISEBOTS_CORE_VMANGOS
     T const* LookupEntry(uint32 id) const { return sObjectMgr.GetGameObjectTemplate(id); }
-    uint32 GetMaxEntry() const
-    {
-        uint32 maxEntry = 0;
-        for (auto const& itr : sObjectMgr.GetGameObjectInfoMap())
-            maxEntry = std::max(maxEntry, itr.first);
-        return maxEntry + 1;
-    }
+    // Callers use it as a loop bound, so it must not walk the map each time.
+    uint32 GetMaxEntry() const { return m_upperBound.Get(sObjectMgr.GetGameObjectInfoMap()); }
+
+private:
+    mutable CmangosMapUpperBoundCache<GameObjectInfoMap> m_upperBound;
 #else
     T const* LookupEntry(uint32 id) const { return sObjectMgr.GetGameObjectInfo(id); }
     uint32 GetMaxEntry() const { return sObjectMgr.GetMaxGameObjectInfoEntry() + 1; }

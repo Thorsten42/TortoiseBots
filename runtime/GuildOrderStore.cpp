@@ -1,4 +1,5 @@
 #include "GuildOrderStore.h"
+#include "runtime/CoreSqlColumns.h"
 #include "GuildOrderStoreColumns.h"
 
 #include "GuildOrderAuctionPolicy.h"
@@ -3386,7 +3387,7 @@ bool PlaceSubOrders(uint32_t nowMs)
             // Ordered: the scan resumes at a guid, so an unordered result
             // would move the resume point between attempts and skip members.
             std::unique_ptr<QueryResult> result(CharacterDatabase.PQuery(
-                "SELECT `guid` FROM `guild_member` WHERE `guildid` = '%u' ORDER BY `guid`",
+                "SELECT `guid` FROM `guild_member` WHERE `" TB_COL_GUILD_ID "` = '%u' ORDER BY `guid`",
                 parent->guildId));
             if (result)
             {

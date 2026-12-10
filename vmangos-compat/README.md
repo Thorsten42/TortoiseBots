@@ -31,5 +31,13 @@ helper for each (`TbNameEmpty`/`TbNameCStr` for item names, `TbGuidOf`,
 `TbMapIdOf`, `TbDividerGuid`, `TbContentPhase`, `TB_IS_CONDITION_SATISFIED`,
 `TbTemplateBindsInstance`, `TbAreaTriggerHasScript`).
 
+Raw SQL on core tables names VMaNGOS's columns through
+`runtime/CoreSqlColumns.h` (`TB_COL_*`, Turtle's content phase read back
+from the converted `patch` columns): VMaNGOS stops the server on an unknown
+column or table, so a query on a core table the module adds needs its
+columns checked against the VMaNGOS schema. Tortoise's TortoiseBots
+character migrations that only fit Tortoise's schema are skipped by the
+wrapper that applies them (see the fork's `port-tortoise` skill).
+
 The core side (Tortoise-shaped accessors and overloads marked "TortoiseWoW
 module API") is in the fork itself.

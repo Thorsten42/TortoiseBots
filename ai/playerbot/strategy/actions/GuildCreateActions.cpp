@@ -1,5 +1,6 @@
 
 #include "playerbot/playerbot.h"
+#include "runtime/CoreSqlColumns.h"
 #include "GuildCreateActions.h"
 #include "runtime/BotActivityLease.h"
 #include "playerbot/LootObjectStack.h"
@@ -139,7 +140,7 @@ bool PetitionOfferAction::Execute(Event& event)
     data << petitions.front()->getObjectGuid();
     data << guid;
 
-    auto result = CharacterDatabase.PQuery("SELECT playerguid FROM petition_sign WHERE player_account = '%u' AND petitionguid = '%u'", player->GetSession()->GetAccountId(), petitions.front()->getObjectGuid().GetCounter());
+    auto result = CharacterDatabase.PQuery("SELECT " TB_COL_PETITION_PLAYER " FROM petition_sign WHERE player_account = '%u' AND " TB_COL_PETITION_GUID " = '%u'", player->GetSession()->GetAccountId(), petitions.front()->getObjectGuid().GetCounter());
 
     if (result)
     {
@@ -148,7 +149,7 @@ bool PetitionOfferAction::Execute(Event& event)
 
     bot->GetSession()->HandleOfferPetitionOpcode(data);
 
-    result = CharacterDatabase.PQuery("SELECT playerguid FROM petition_sign WHERE petitionguid = '%u'", petitions.front()->getObjectGuid().GetCounter());
+    result = CharacterDatabase.PQuery("SELECT " TB_COL_PETITION_PLAYER " FROM petition_sign WHERE " TB_COL_PETITION_GUID " = '%u'", petitions.front()->getObjectGuid().GetCounter());
     uint8 signs = result ? (uint8)result->GetRowCount() : 0;
 
     context->GetValue<uint8>("petition signs")->Set(signs);

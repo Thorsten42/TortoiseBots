@@ -1,5 +1,6 @@
 
 #include "playerbot/playerbot.h"
+#include "runtime/CoreSqlColumns.h"
 #include "GuildValues.h"
 #include "playerbot/strategy/values/BudgetValues.h"
 #include "playerbot/strategy/values/ItemUsageValue.h"
@@ -1618,7 +1619,7 @@ uint8 PetitionSignsValue::Calculate()
     if (petitions.empty())
         return 0;
 
-    auto result = CharacterDatabase.PQuery("SELECT playerguid FROM petition_sign WHERE petitionguid = '%u'", petitions.front()->getObjectGuid().GetCounter());
+    auto result = CharacterDatabase.PQuery("SELECT " TB_COL_PETITION_PLAYER " FROM petition_sign WHERE " TB_COL_PETITION_GUID " = '%u'", petitions.front()->getObjectGuid().GetCounter());
 
     return result ? (uint8)result->GetRowCount() : 0;
 };

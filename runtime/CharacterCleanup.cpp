@@ -1,4 +1,5 @@
 #include "BotGearService.h"
+#include "runtime/CoreSqlColumns.h"
 #include "CharacterCleanup.h"
 #include "AhBotSellerAccount.h"
 
@@ -175,7 +176,7 @@ namespace
 void DeleteCharacterPets(uint32 guidLow)
 {
     std::unique_ptr<QueryResult> pets(CharacterDatabase.PQuery(
-        "SELECT id FROM `character_pet` WHERE `owner` = '%u'", guidLow));
+        "SELECT id FROM `character_pet` WHERE `" TB_COL_PET_OWNER "` = '%u'", guidLow));
     if (!pets)
         return;
 

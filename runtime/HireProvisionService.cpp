@@ -1,5 +1,6 @@
 // pi-lens-ignore-file: clang:pp_file_not_found,clang:unknown_typename,clang:use_of_undeclared_identifier,clang:unknown_type_name,clang:undeclared_var_use,clang:incomplete_member_access
 #include "../ai/playerbot/GroupMembers.h"
+#include "runtime/CoreSqlColumns.h"
 #include "HireProvisionService.h"
 #include "HireCost.h"
 #include "ReplacedGear.h"
@@ -897,7 +898,7 @@ bool HireProvisionService::CreateCandidate(HireSelection const& sel, uint32_t re
         if (AhBotSellerAccount::Instance().IsSellerAccount(id))
             return false;
         std::unique_ptr<QueryResult> rows(CharacterDatabase.PQuery(
-            "SELECT guid, race, account FROM characters WHERE account = '%u' AND deleteDate IS NULL", id));
+            "SELECT guid, race, account FROM characters WHERE account = '%u' AND " TB_COL_CHAR_DELETED " IS NULL", id));
         uint32_t count = 0;
         bool hasAlliance = false;
         bool hasHorde = false;

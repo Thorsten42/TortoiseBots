@@ -1,4 +1,5 @@
 #include "GuildOrderAccess.h"
+#include "runtime/CoreSqlColumns.h"
 
 #include "GuildOrderAccessPolicy.h"
 #include "AltBotService.h"
@@ -160,7 +161,7 @@ bool GuildHasRealPlayerMember(uint32_t guildId, uint32_t excludeGuidLow)
     if (!guildId)
         return false;
     std::unique_ptr<QueryResult> result(CharacterDatabase.PQuery(
-        "SELECT `guid` FROM `guild_member` WHERE `guildid` = '%u'", guildId));
+        "SELECT `guid` FROM `guild_member` WHERE `" TB_COL_GUILD_ID "` = '%u'", guildId));
     if (!result)
         return false;
     do
@@ -256,7 +257,7 @@ void ApplyBotRankToGuild(uint32_t guildId)
     uint32_t rank = WantedBotRank(guildId, guild->GetRanksSize());
     // One member query feeds both the scope check and the moves.
     std::unique_ptr<QueryResult> result(CharacterDatabase.PQuery(
-        "SELECT `guid` FROM `guild_member` WHERE `guildid` = '%u'", guildId));
+        "SELECT `guid` FROM `guild_member` WHERE `" TB_COL_GUILD_ID "` = '%u'", guildId));
     std::vector<uint32_t> members;
     if (result)
     {
@@ -307,7 +308,7 @@ void LoadBotRankManagementAtStartup()
     // warm the management verdict. Members are not moved: a rank a player
     // gave a bot stays; only joins and `.bot order rank` move bots.
     std::unique_ptr<QueryResult> result(CharacterDatabase.Query(
-        "SELECT `guildid`, `guid` FROM `guild_member` ORDER BY `guildid`"));
+        "SELECT `" TB_COL_GUILD_ID "`, `guid` FROM `guild_member` ORDER BY `" TB_COL_GUILD_ID "`"));
     if (!result)
         return;
     std::unordered_map<uint32_t, std::vector<uint32_t>> membersByGuild;
