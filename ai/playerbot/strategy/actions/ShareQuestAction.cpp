@@ -75,7 +75,7 @@ bool AutoShareQuestAction::Execute(Event& event)
             if (!player->SatisfyQuestLog(false))
                 continue;
 
-            if (player->GetDividerGuid())
+            if (!TbDividerGuid(player).IsEmpty())
                 continue;
 
             if (PlayerbotAIStorage::Instance().GetAI(player))

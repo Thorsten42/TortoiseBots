@@ -98,7 +98,11 @@ void ViscidusDiagnostics::OnUnitUpdate(Unit* unit, uint32)
         // the subsequent glob summon is independent evidence of shattering.
         if (Aura* aura = unit->GetAura(25937, EFFECT_INDEX_1))
         {
+#ifdef TORTOISEBOTS_CORE_VMANGOS
+            uint32 hits = uint32(std::max(0.0f, aura->GetModifier()->m_amount));
+#else
             uint32 hits = uint32(std::max(0, aura->GetModifier()->m_amount));
+#endif
             if (hits != cycle.hits)
             {
                 cycle.hits = hits;

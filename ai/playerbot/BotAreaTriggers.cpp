@@ -30,9 +30,13 @@ namespace
         for (auto const& itr : sObjectMgr.GetAreaTriggersMap())
         {
             AreaTriggerEntry const& at = itr.second;
-            MapEntry const* map = sMapStorage.LookupEntry<MapEntry>(at.mapid);
+            MapEntry const* map = sMapStorage.LookupEntry<MapEntry>(TbMapIdOf(&at));
             // Listed or not: an unlisted one is armed only while a run's current move step names it.
+#ifdef TORTOISEBOTS_CORE_VMANGOS
+            if (!IsBotIndexableAreaTrigger(at.script_name != 0,
+#else
             if (!IsBotIndexableAreaTrigger(sScriptMgr.GetAreaTriggerScriptId(at.id) != 0,
+#endif
                                            map && map->IsNonRaidDungeon(),
                                            sObjectMgr.GetAreaTriggerTeleport(at.id) != nullptr,
                                            sObjectMgr.IsTavernAreaTrigger(at.id),
@@ -50,7 +54,7 @@ namespace
             shape.boxZ = at.box_z;
             shape.boxOrientation = at.box_orientation;
             shape.listed = IsListedAreaTrigger(sPlayerbotAIConfig.botAreaTriggerIds, at.id);
-            index[at.mapid].push_back(shape);
+            index[TbMapIdOf(&at)].push_back(shape);
             ++count;
             if (shape.listed)
                 ++listed;

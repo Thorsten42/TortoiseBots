@@ -172,6 +172,9 @@ bool PlayerbotAI::SayToGuild(std::string msg, bool likePlayer)
 static bool SayToNamedChannel(Player* bot, std::string const& name, std::string const& msg)
 {
     if (!bot || msg.empty()) return false;
+#ifdef TORTOISEBOTS_CORE_VMANGOS
+    return TbSayInChannelAsClient(bot, name, msg);
+#else
     ChannelMgr* mgr = channelMgr(bot->GetTeam());
     Channel* channel = mgr ? mgr->GetOrCreateChannel(name) : nullptr;
     if (!channel) return false;
@@ -179,6 +182,7 @@ static bool SayToNamedChannel(Player* bot, std::string const& name, std::string 
     channel->Join(guid, "", false);
     channel->AsyncSay(guid, msg.c_str(), LANG_UNIVERSAL);
     return true;
+#endif
 }
 
 bool PlayerbotAI::SayToWorld(std::string msg) { return SayToNamedChannel(bot, "World", msg); }

@@ -3656,7 +3656,7 @@ std::optional<OrderStepHistory> FindStepHistory(uint32_t botGuidLow)
 
 bool IsOrderableItem(ItemPrototype const* proto)
 {
-    return proto && !proto->Name1.empty() && proto->Bonding != BIND_WHEN_PICKED_UP &&
+    return proto && !TbNameEmpty(proto->Name1) && proto->Bonding != BIND_WHEN_PICKED_UP &&
            proto->Bonding != BIND_QUEST_ITEM && proto->Class != ITEM_CLASS_QUEST && proto->Duration == 0;
 }
 

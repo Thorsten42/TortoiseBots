@@ -351,7 +351,7 @@ bool MimicConsumableAction::Execute(Event& event)
                     return false;
                 if (!ApplyWeaponImbue(resolution.singleItemId))
                     return false;
-                Feedback(stoneProto->Name1.c_str(), silent);
+                Feedback(TbNameCStr(stoneProto->Name1), silent);
                 return true;
             }
             // Level 20+: poisons through the existing upkeep actions
@@ -372,12 +372,12 @@ bool MimicConsumableAction::Execute(Event& event)
         {
             if (!CastMimicItem(resolution.singleItemId, false))
                 return false;
-            Feedback(stoneProto->Name1.c_str(), silent);
+            Feedback(TbNameCStr(stoneProto->Name1), silent);
             return true;
         }
         if (!ApplyWeaponImbue(resolution.singleItemId))
             return false;
-        Feedback(stoneProto->Name1.c_str(), silent);
+        Feedback(TbNameCStr(stoneProto->Name1), silent);
         return true;
     }
 
@@ -395,6 +395,6 @@ bool MimicConsumableAction::Execute(Event& event)
         return false;
 
     ItemPrototype const* botProto = sObjectMgr.GetItemPrototype(botItemId);
-    Feedback(botProto ? botProto->Name1.c_str() : nullptr, silent);
+    Feedback(botProto ? TbNameCStr(botProto->Name1) : nullptr, silent);
     return true;
 }

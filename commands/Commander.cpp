@@ -741,7 +741,11 @@ void GiveRunItems(DungeonRunSlot& slot, Player* lead, const std::vector<RunGiveO
         // The exact instance: created, bound (the core refuses trade, mail and
         // auction of a soulbound item), written to the ledger, and only then
         // stored in the bot's bags.
+#ifdef TORTOISEBOTS_CORE_VMANGOS
+        Item* given = Item::CreateItem(order.item, 1, bot->GetObjectGuid());
+#else
         Item* given = Item::CreateItem(order.item, 1, bot);
+#endif
         if (!given)
             continue;
         given->SetBinding(true);
@@ -1540,7 +1544,11 @@ static char ViewRankOf(Unit* unit)
     if (!creature)
         return 0;
     return CommanderTelemetry::RankKind(creature->GetCreatureInfo()->rank,
+#ifdef TORTOISEBOTS_CORE_VMANGOS
+        creature->HasStaticFlag(CREATURE_STATIC_FLAG_2_LOCK_TAPPERS_TO_RAID_ON_DEATH),
+#else
         creature->HasExtraFlag(CREATURE_FLAG_EXTRA_INSTANCE_BIND),
+#endif
         ai::GetDungeonPlans().IsBossEntry(creature->GetMapId(), creature->GetEntry()));
 }
 
@@ -5245,8 +5253,13 @@ RemoteCommander::EntryFacts GatherEntryFacts(Player* bot, uint32 triggerId, Area
 {
     RemoteCommander::EntryFacts facts;
     facts.gm = bot->IsGameMaster();
+#ifdef TORTOISEBOTS_CORE_VMANGOS
+    facts.requiredPhase = 0; // VMaNGOS gates entrances by condition, not content phase
+    facts.phaseOpen = true;
+#else
     facts.requiredPhase = tele->requiredPhase;
     facts.phaseOpen = tele->requiredPhase <= sWorld.GetContentPhase();
+#endif
     facts.level = bot->GetLevel();
     facts.requiredLevel = tele->requiredLevel;
     facts.ignoreLevel = sWorld.getConfig(CONFIG_BOOL_INSTANCE_IGNORE_LEVEL);
@@ -5256,10 +5269,10 @@ RemoteCommander::EntryFacts GatherEntryFacts(Player* bot, uint32 triggerId, Area
         if (targetMap->id == mapId && bot->HasChallenge(CHALLENGE_LUNATIC))
             facts.lunaticOverride = true;
     facts.conditionFailed = tele->requiredCondition && bot->GetMap() &&
-        !sObjectMgr.IsConditionSatisfied(tele->requiredCondition, bot, bot->GetMap(), bot, CONDITION_FROM_AREATRIGGER);
+        !TB_IS_CONDITION_SATISFIED(tele->requiredCondition, bot, bot->GetMap(), bot, CONDITION_FROM_AREATRIGGER);
     facts.conditionMessage = tele->message;
     facts.raidMap = targetMap->IsDungeon() && targetMap->IsRaid();
-    bool const unscriptedTrigger = sScriptMgr.GetAreaTriggerScriptId(triggerId) == 0;
+    bool const unscriptedTrigger = !TbAreaTriggerHasScript(triggerId);
     // AiPlayerbot.RaidEntryByCommander: the commander's own condition stands for the bot's when he commands the
     // bot's raid (its member, or the binding's commander, whom a raid binding keeps out of the group) and meets
     // it himself (the amulet Onyxia's lair asks for). A raid's entrance only, and only one with no
@@ -5275,7 +5288,7 @@ RemoteCommander::EntryFacts GatherEntryFacts(Player* bot, uint32 triggerId, Area
         bool const commanderOfRaid = inRaid && (group->IsMember(commander->GetObjectGuid()) ||
             RemoteCommander::BindingCommandsBot(*binding, bot->GetObjectGuid().GetRawValue(), group->GetId()));
         bool const commanderMeets = commanderOfRaid && commander->GetMap() &&
-            sObjectMgr.IsConditionSatisfied(tele->requiredCondition, commander, commander->GetMap(), commander,
+            TB_IS_CONDITION_SATISFIED(tele->requiredCondition, commander, commander->GetMap(), commander,
                 CONDITION_FROM_AREATRIGGER);
         facts.conditionWaived = RemoteCommander::WaiveCondition(sPlayerbotAIConfig.raidEntryByCommander,
             facts.raidMap, unscriptedTrigger, commanderIsRealPlayer, commanderOfRaid, commanderMeets);
@@ -5297,7 +5310,7 @@ AreaTriggerTeleport const* InstanceEntranceOf(AreaTriggerEntry const* trigger, M
         return nullptr;
     AreaTriggerTeleport const* tele = sObjectMgr.GetAreaTriggerTeleport(trigger->id);
     MapEntry const* map = tele ? sMapStorage.LookupEntry<MapEntry>(tele->destination.mapId) : nullptr;
-    if (!RemoteCommander::IsInstanceEntrance(tele != nullptr, map && map->IsDungeon(), trigger->mapid,
+    if (!RemoteCommander::IsInstanceEntrance(tele != nullptr, map && map->IsDungeon(), TbMapIdOf(trigger),
             tele ? tele->destination.mapId : 0))
         return nullptr;
     if (targetMap)
@@ -6305,7 +6318,7 @@ static bool CommanderEnter(ChatHandler* handler, CommanderOrder const& order,
             for (auto const& entry : sObjectMgr.GetAreaTriggersMap())
             {
                 AreaTriggerEntry const& at = entry.second;
-                if (at.mapid != reference->GetMapId() || !InstanceEntranceOf(&at, nullptr))
+                if (TbMapIdOf(&at) != reference->GetMapId() || !InstanceEntranceOf(&at, nullptr))
                     continue;
                 RemoteCommander::TriggerCandidate candidate;
                 candidate.id = at.id;
@@ -6339,7 +6352,7 @@ static bool CommanderEnter(ChatHandler* handler, CommanderOrder const& order,
         PlayerbotAI* ai = PlayerbotAIStorage::Instance().GetAI(bot);
         if (!CommanderTaskGuard(handler, intent, bot, ai, true))
             return true;
-        if (!bot->IsInWorld() || bot->GetMapId() != trigger->mapid)
+        if (!bot->IsInWorld() || bot->GetMapId() != TbMapIdOf(trigger))
         {
             SendActionError(handler, intent, RemoteCommander::kCodeTooFar,
                 (name + " is not on the entrance's map. Move the group there first.").c_str());
@@ -15904,7 +15917,7 @@ void BuildBossSpawnCache()
             return false;
         CreatureInfo const* info = sObjectMgr.GetCreatureTemplate(entry);
         bool const boss = plans.IsBossEntry(data.position.mapId, entry) ||
-            (info && (info->rank == CREATURE_ELITE_WORLDBOSS || (info->flags_extra & CREATURE_FLAG_EXTRA_INSTANCE_BIND)));
+            (info && (info->rank == CREATURE_ELITE_WORLDBOSS || TbTemplateBindsInstance(info)));
         if (!boss)
             return false;
         uint64 const key = (static_cast<uint64>(data.position.mapId) << 32) | entry;
@@ -16923,7 +16936,7 @@ void NoteFightBoss(uint32 groupId, Player* anchor)
         }
         if (CreatureInfo const* info = sObjectMgr.GetCreatureTemplate(c.entry))
             c.boss = info->rank == CREATURE_ELITE_WORLDBOSS ||
-                (info->flags_extra & CREATURE_FLAG_EXTRA_INSTANCE_BIND);
+                TbTemplateBindsInstance(info);
         c.boss = c.boss || ai::GetDungeonPlans().IsBossEntry(anchor->GetMapId(), c.entry);
         candidates.push_back(std::move(c));
     }

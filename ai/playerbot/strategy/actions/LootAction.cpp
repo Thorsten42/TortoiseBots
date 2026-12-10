@@ -1066,7 +1066,11 @@ void ai::ApplyBotLootBonus(PlayerbotAI* ai, Player* bot, ObjectGuid victimGuid)
     if (!loot.m_personal || creature->GetLootRecipient() != bot)
         return;
 
+#ifdef TORTOISEBOTS_CORE_VMANGOS
+    uint32 lootId = creature->GetCreatureInfo() ? creature->GetCreatureInfo()->loot_id : 0;
+#else
     uint32 lootId = creature->GetLootId();
+#endif
     if (!lootId)
         return;
 

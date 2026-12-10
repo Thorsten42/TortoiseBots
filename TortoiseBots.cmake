@@ -457,8 +457,22 @@ if(TORTOISE_MODULE_CMAKE_PHASE STREQUAL "POST_TARGETS")
         target_compile_definitions("${TORTOISEBOTS_TARGET}" PRIVATE TORTOISEBOTS_CORE_HAS_BOT_REPOP=1)
       endif()
     endif()
+    # VMaNGOS cores (the TortoiseWoW port in Thorsten42/vmangos) name some
+    # headers and core APIs differently; vmangos-compat maps them.
+    if(EXISTS "${CMAKE_SOURCE_DIR}/src/game/Transports/Transport.h")
+      file(STRINGS "${CMAKE_SOURCE_DIR}/src/game/Transports/Transport.h" TORTOISEBOTS_VMANGOS_TRANSPORT REGEX "class GenericTransport")
+      if(TORTOISEBOTS_VMANGOS_TRANSPORT)
+        target_compile_definitions("${TORTOISEBOTS_TARGET}" PRIVATE TORTOISEBOTS_CORE_VMANGOS=1)
+        # The module needs C++17; VMaNGOS builds its core as C++14.
+        set_target_properties("${TORTOISEBOTS_TARGET}" PROPERTIES
+          CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON)
+        target_include_directories("${TORTOISEBOTS_TARGET}" BEFORE PRIVATE
+          "${TORTOISEBOTS_ROOT}/vmangos-compat")
+      endif()
+    endif()
     target_include_directories("${TORTOISEBOTS_TARGET}" PRIVATE
       "${TORTOISEBOTS_ROOT}"
+      "${TORTOISEBOTS_ROOT}/ai/playerbot/strategy/generic"
       "${TORTOISEBOTS_ROOT}/ai"
       "${TORTOISEBOTS_ROOT}/ai/playerbot"
       "${TORTOISEBOTS_ROOT}/ai/playerbot/strategy"

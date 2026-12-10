@@ -259,7 +259,7 @@ bool AcceptQuestShareAction::Execute(Event& event)
     p >> quest;
     Quest const* qInfo = sObjectMgr.GetQuestTemplate(quest);
 
-    if (!qInfo || !bot->GetDividerGuid())
+    if (!qInfo || !TbDividerGuid(bot))
         return false;
 
     // Shared from a party member: banned quests are refused even when the
@@ -271,16 +271,16 @@ bool AcceptQuestShareAction::Execute(Event& event)
     if( !bot->CanTakeQuest( qInfo, false ) )
     {
         // can't take quest
-        bot->SetDividerGuid( ObjectGuid() );
+        TbClearDivider(bot);
         ai->TellError(requester, BOT_TEXT("quest_cant_take"));
         return false;
     }
 
-    if( !bot->GetDividerGuid().IsEmpty() )
+    if( !TbDividerGuid(bot).IsEmpty() )
     {
         // send msg to quest giving player
         requester->SendPushToPartyResponse( bot, QUEST_PARTY_MSG_ACCEPT_QUEST );
-        bot->SetDividerGuid( ObjectGuid() );
+        TbClearDivider(bot);
     }
 
     if( bot->CanAddQuest( qInfo, false ) )

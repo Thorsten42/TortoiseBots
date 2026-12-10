@@ -1050,7 +1050,7 @@ bool HandleFollow(ChatHandler* handler, char const* args)
         return true;
     }
 
-    PlayerCacheData* data = sObjectMgr.GetPlayerDataByName(name);
+    PlayerCacheData const* data = sObjectMgr.GetPlayerDataByName(name);
     if (!data)
     {
         handler->PSendSysMessage("Bot '%s' not found.", name.c_str());

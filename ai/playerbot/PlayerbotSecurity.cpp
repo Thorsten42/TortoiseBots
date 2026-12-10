@@ -84,7 +84,11 @@ PlayerbotSecurityLevel PlayerbotSecurity::LevelFor(Player* from, DenyReason* rea
             }
         }
 
+#ifdef TORTOISEBOTS_CORE_VMANGOS
+        if (bot->IsInLFG()) // the LFG queue itself runs on its own thread
+#else
         if (sLFGMgr.IsPlayerInQueue(bot->getObjectGuid()))
+#endif
         {
             if (!bot->GetGuildId() || bot->GetGuildId() != from->GetGuildId())
             {

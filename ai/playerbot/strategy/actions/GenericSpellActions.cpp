@@ -970,7 +970,11 @@ uint32 HealPartyMemberAction::DownrankSpellId(Unit* target)
                 continue;
             // Same estimate shape as the server's EffectHeal:
             // base incl. level scaling, then the +healing bonus.
+#ifdef TORTOISEBOTS_CORE_VMANGOS
+            int32 base = int32(bot->CalculateSpellEffectValue(target, info, SpellEffectIndex(effect), nullptr));
+#else
             int32 base = bot->CalculateSpellDamage(target, info, SpellEffectIndex(effect), nullptr);
+#endif
             if (base <= 0)
                 continue;
             heal += bot->SpellHealingBonusDone(target, info, SpellEffectIndex(effect), base, HEAL);
