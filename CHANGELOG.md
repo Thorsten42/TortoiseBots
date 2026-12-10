@@ -196,6 +196,20 @@
 - Fixed: the totem focus no longer cuts a cast already aimed at the totem it focuses.
 - taunt_after_cast now runs on AuraTactics alone (AiPlayerbot.DungeonRunCharmYield is no longer needed).
 
+## v1.34.5 (2026-12-10)
+
+- ci: switch Discord notifications to per-channel webhooks via gh-workflows [!1730](https://gitlab.com/tortoisebots/TortoiseBots/-/merge_requests/1730)
+- Alt-bots no longer get Survival 300 from the camp kit [!1732](https://gitlab.com/tortoisebots/TortoiseBots/-/merge_requests/1732)
+- Skip bots in combat during .bot gear and report skip reasons [!1736](https://gitlab.com/tortoisebots/TortoiseBots/-/merge_requests/1736)
+- Stop druids from shifting out of combat forms to cast Mark of the Wild [!1738](https://gitlab.com/tortoisebots/TortoiseBots/-/merge_requests/1738)
+- Let grouped random-pool bots accept LFG requeues [!1737](https://gitlab.com/tortoisebots/TortoiseBots/-/merge_requests/1737)
+- Report in-combat equip refusals clearly [!1735](https://gitlab.com/tortoisebots/TortoiseBots/-/merge_requests/1735)
+- Fix bot deck height when boarding transports and ground hover after stopping [!1739](https://gitlab.com/tortoisebots/TortoiseBots/-/merge_requests/1739)
+- Move to GitLab: update check, links, release CI [!1741](https://gitlab.com/tortoisebots/TortoiseBots/-/merge_requests/1741)
+- Merge main into dev: hotfixes merged straight to main [!1742](https://gitlab.com/tortoisebots/TortoiseBots/-/merge_requests/1742)
+
+---
+
 ## v1.34.4 (2026-11-30)
 
 - fix: #1719 owned bots collect only their own auction mail [#1720](https://github.com/TortoiseBots/TortoiseBots/pull/1720)
