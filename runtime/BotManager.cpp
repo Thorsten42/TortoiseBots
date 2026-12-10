@@ -530,8 +530,13 @@ void BotManager::DrainPublicNoteQueue()
             continue;
         // The bot's own public note is a server feature: no rank right
         // needed. SetPublicNote skips the DB write when unchanged.
+#ifdef TORTOISEBOTS_CORE_VMANGOS
+        if (member->Pnote != entry.second)
+            member->SetPNOTE(entry.second);
+#else
         if (member->PublicNote != entry.second)
             member->SetPublicNote(entry.second);
+#endif
     }
 }
 
@@ -1163,8 +1168,12 @@ bool NormalizeHeadlessGmPresentation(::Player* bot)
         bot->SetGMChat(false);
     if (flags & PLAYER_EXTRA_GM_ACCEPT_TICKETS)
         bot->SetAcceptTicket(false);
+#ifdef TORTOISEBOTS_CORE_VMANGOS
+    // VMaNGOS has no GM social hiding (PLAYER_EXTRA_GM_DISABLE_SOCIAL is 0).
+#else
     if (flags & PLAYER_EXTRA_GM_DISABLE_SOCIAL)
         bot->SetGMSocials(true);
+#endif
     if (!(flags & PLAYER_EXTRA_ACCEPT_WHISPERS))
         bot->SetAcceptWhispers(true);
 
@@ -2937,7 +2946,11 @@ void BotManager::UpdatePacketBridgeTest(uint32_t diff)
             WorldSession* originalSession = master->GetSession();
             WorldSession* syntheticNetwork = new WorldSession(
                 m_packetTestAccount, nullptr, sAccountMgr.GetSecurity(m_packetTestAccount),
-                time_t(0), LOCALE_enUS, "packet-test", 0, SessionTransport::Network);
+                time_t(0), LOCALE_enUS,
+#ifndef TORTOISEBOTS_CORE_VMANGOS // no remote address arguments
+                "packet-test", 0,
+#endif
+                SessionTransport::Network);
             syntheticNetwork->SetPlayer(master);
             master->SetSession(syntheticNetwork);
 
@@ -2999,7 +3012,11 @@ void BotManager::UpdatePacketBridgeTest(uint32_t diff)
             WorldSession* originalSession = master->GetSession();
             WorldSession* syntheticNetwork = new WorldSession(
                 m_packetTestAccount, nullptr, sAccountMgr.GetSecurity(m_packetTestAccount),
-                time_t(0), LOCALE_enUS, "packet-test", 0, SessionTransport::Network);
+                time_t(0), LOCALE_enUS,
+#ifndef TORTOISEBOTS_CORE_VMANGOS // no remote address arguments
+                "packet-test", 0,
+#endif
+                SessionTransport::Network);
             syntheticNetwork->SetPlayer(master);
             master->SetSession(syntheticNetwork);
 

@@ -270,7 +270,9 @@ class ServerFacade
 #ifdef MANGOS
             return sBattleGroundMgr.BGTemplateId(queueTypeId);
 #endif
-#ifdef CMANGOS
+#if defined(CMANGOS) && defined(TORTOISEBOTS_CORE_VMANGOS)
+            return sBattleGroundMgr.BgTemplateId(queueTypeId);
+#elif defined(CMANGOS)
             return sBattleGroundMgr.BGTemplateId(queueTypeId);
 #endif
         }

@@ -389,7 +389,7 @@ bool AhBidAction::ExecuteCommand(Player* requester, std::string text, Unit* auct
         if (!proto)
             continue;
 
-        if(proto->Name1.empty())
+        if(TbNameEmpty(proto->Name1))
             continue;
 
         if (!strstri(proto->Name1, text.c_str()))
@@ -518,7 +518,7 @@ bool AhCancelAction::ExecuteCommand(Player* requester, std::string text, Unit* a
         }
 
         ItemPrototype const* proto = sObjectMgr.GetItemPrototype(entry->itemTemplate);
-        if (proto && !proto->Name1.empty() && strstri(proto->Name1, text.c_str()))
+        if (proto && !TbNameEmpty(proto->Name1) && strstri(proto->Name1, text.c_str()))
         {
             toCancel.push_back(entry);
         }

@@ -108,16 +108,16 @@ static bool FindEntranceTriggerByRules(uint32 corpseMapId, WorldPosition const& 
         if (at->destination.mapId != corpseMapId)
             continue;
 
-        MapEntry const* sourceMap = sMapStorage.LookupEntry<MapEntry>(atEntry->mapid);
-        bool const onGhostMap = atEntry->mapid == rules.ghostMap;
+        MapEntry const* sourceMap = sMapStorage.LookupEntry<MapEntry>(TbMapIdOf(atEntry));
+        bool const onGhostMap = TbMapIdOf(atEntry) == rules.ghostMap;
         CorpseEntranceCandidate c;
         c.triggerId = i;
-        c.sourceMap = atEntry->mapid;
+        c.sourceMap = TbMapIdOf(atEntry);
         c.sourceInstanceable = !sourceMap || sourceMap->Instanceable(); // unknown map: never a door
         c.destX = at->destination.x;
         c.destY = at->destination.y;
         c.destZ = at->destination.z;
-        c.ghostSqYd = onGhostMap ? botPos.sqDistance2d(WorldPosition(atEntry->mapid, atEntry->x, atEntry->y, atEntry->z)) : -1.0f;
+        c.ghostSqYd = onGhostMap ? botPos.sqDistance2d(WorldPosition(TbMapIdOf(atEntry), atEntry->x, atEntry->y, atEntry->z)) : -1.0f;
         candidates.push_back(c);
         doors.emplace_back(atEntry, at);
     }
@@ -398,7 +398,7 @@ bool FindCorpseAction::Execute(Event& event)
 
             // 2. Near entrance portal: step into instance
             float triggerRadius = std::max(5.0f, entranceTrigger->radius);
-            WorldPosition portalPos(entranceTrigger->mapid, entranceTrigger->x, entranceTrigger->y, entranceTrigger->z);
+            WorldPosition portalPos(TbMapIdOf(entranceTrigger), entranceTrigger->x, entranceTrigger->y, entranceTrigger->z);
             float distToPortal = botPos.fDist(portalPos);
             if (distToPortal <= triggerRadius + 2.0f)
             {

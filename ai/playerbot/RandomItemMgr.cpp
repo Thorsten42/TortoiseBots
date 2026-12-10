@@ -39,18 +39,18 @@ namespace
         if (proto->AllowableClass && (proto->AllowableClass & (1u << (clazz - 1))) == 0)
             return false;
 
-        return proto->Name1.find("(Test)") == std::string::npos &&
-            proto->Name1.find("(TEST)") == std::string::npos &&
-            proto->Name1.find("(test)") == std::string::npos &&
-            proto->Name1.find("Test") == std::string::npos &&
-            proto->Name1.find("TEST") == std::string::npos &&
-            proto->Name1.find("Deprecated") == std::string::npos &&
-            proto->Name1.find("Unused") == std::string::npos &&
-            proto->Name1.find("Monster ") == std::string::npos &&
-            proto->Name1.find("[PH]") == std::string::npos &&
-            proto->Name1.find("(OLD)") == std::string::npos &&
-            proto->Name1.find("zzz") == std::string::npos &&
-            proto->Name1.find("ZZZ") == std::string::npos;
+        return std::string(TbNameCStr(proto->Name1)).find("(Test)") == std::string::npos &&
+            std::string(TbNameCStr(proto->Name1)).find("(TEST)") == std::string::npos &&
+            std::string(TbNameCStr(proto->Name1)).find("(test)") == std::string::npos &&
+            std::string(TbNameCStr(proto->Name1)).find("Test") == std::string::npos &&
+            std::string(TbNameCStr(proto->Name1)).find("TEST") == std::string::npos &&
+            std::string(TbNameCStr(proto->Name1)).find("Deprecated") == std::string::npos &&
+            std::string(TbNameCStr(proto->Name1)).find("Unused") == std::string::npos &&
+            std::string(TbNameCStr(proto->Name1)).find("Monster ") == std::string::npos &&
+            std::string(TbNameCStr(proto->Name1)).find("[PH]") == std::string::npos &&
+            std::string(TbNameCStr(proto->Name1)).find("(OLD)") == std::string::npos &&
+            std::string(TbNameCStr(proto->Name1)).find("zzz") == std::string::npos &&
+            std::string(TbNameCStr(proto->Name1)).find("ZZZ") == std::string::npos;
     }
 }
 
@@ -1039,7 +1039,7 @@ void RandomItemMgr::BuildItemInfoCache()
         // wearing a copy scores it 0, so autogear replaces it with the real
         // item. The walk is ascending, so the lowest-id instance (the real
         // item) wins and stays eligible.
-        gearDuplicateItems.Add(proto->ItemId, proto->Name1.c_str());
+        gearDuplicateItems.Add(proto->ItemId, TbNameCStr(proto->Name1));
         if (gearDuplicateItems.IsDuplicate(proto->ItemId))
             continue;
 
@@ -3575,7 +3575,11 @@ bool RandomItemMgr::CanBuyFromVendor(Player *player, uint32 itemId, uint32 creat
                     ReputationRank(pProto->RequiredReputationRank) > player->GetReputationRank(sFactionTemplateStore.LookupEntry(cInfo->faction)->faction))
                     return false;
 
-                if (crItem->conditionId && !sObjectMgr.IsConditionSatisfied(crItem->conditionId, player, player->GetMap(), nullptr, CONDITION_FROM_VENDOR))
+    #ifdef TORTOISEBOTS_CORE_VMANGOS
+            if (crItem->conditionId && !IsConditionSatisfied(crItem->conditionId, player, player->GetMap(), nullptr, CONDITION_FROM_VENDOR))
+#else
+            if (crItem->conditionId && !sObjectMgr.IsConditionSatisfied(crItem->conditionId, player, player->GetMap(), nullptr, CONDITION_FROM_VENDOR))
+#endif
                     return false;
             }
             return true;

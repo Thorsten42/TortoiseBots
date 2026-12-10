@@ -30,7 +30,7 @@ namespace ai
     private:
         bool IsPointInAreaTriggerZone(AreaTriggerEntry const* atEntry, uint32 mapId, float x, float y, float z, float delta)
         {
-            if (mapId != atEntry->mapid)
+            if (mapId != TbMapIdOf(atEntry))
                 return false;
 
             if (atEntry->radius > 0)

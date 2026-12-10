@@ -30,6 +30,26 @@
 #include <algorithm>
 #include <limits>
 
+// === Item names ===
+// Tortoise keeps ItemPrototype::Name1 as std::string, VMaNGOS as char*.
+#include <string>
+inline bool TbNameEmpty(char const* name) { return !name || !*name; }
+inline bool TbNameEmpty(std::string const& name) { return name.empty(); }
+inline char const* TbNameCStr(char const* name) { return name ? name : ""; }
+inline char const* TbNameCStr(std::string const& name) { return name.c_str(); }
+
+// === Object or guid ===
+// Some core fields hold a guid in Tortoise and the object in VMaNGOS (the
+// duel opponent); TbGuidOf gives the guid for either.
+#include "ObjectGuid.h"
+inline ObjectGuid TbGuidOf(ObjectGuid guid) { return guid; }
+template<class T> ObjectGuid TbGuidOf(T const* object) { return object ? object->GetObjectGuid() : ObjectGuid(); }
+
+// === Field names that differ between cores ===
+// Area trigger map: Tortoise AreaTriggerEntry::mapid, VMaNGOS map_id.
+template<class T> auto TbMapIdOf(T const* entry) -> decltype(entry->mapid) { return entry->mapid; }
+template<class T> auto TbMapIdOf(T const* entry) -> decltype(entry->map_id) { return entry->map_id; }
+
 // === Small public-field adapters ===
 // The core keeps quest-log slot helpers private. Use the same field layout
 // through the public Object accessors instead of widening the core surface.
@@ -66,6 +86,10 @@ inline bool IsImmobilizedStateCompat(Unit const* unit)
     return unit && (unit->IsRooted() || unit->HasUnitState(UNIT_STAT_STUNNED) || unit->HasAuraType(SPELL_AURA_MOD_ROOT));
 }
 
+#ifdef TORTOISEBOTS_CORE_VMANGOS
+#include "Bag.h"
+#endif
+
 inline Item* FindItemByEntryCompat(Player* player, uint32 itemEntry)
 {
     if (!player)
@@ -89,8 +113,10 @@ inline Item* FindItemByEntryCompat(Player* player, uint32 itemEntry)
 // === Type renames ===
 // Mature strategy code uses GenericTransport for the core's ordinary
 // Transport type. Keep the alias local to the module; it is not a vehicle API.
+#ifndef TORTOISEBOTS_CORE_VMANGOS
 class Transport;
 typedef Transport GenericTransport;
+#endif
 
 // cmangos's CreatureAI base is named UnitAI; Penqle uses CreatureAI. Same shape.
 class CreatureAI;
@@ -143,6 +169,9 @@ enum DistanceCalculation { DIST_CALC_NONE = 0, DIST_CALC_BOUNDING_RADIUS = 1, DI
 // cmangos has BarGoLink (console progress bar). Penqle has no equivalent.
 // Define as a complete stub class so the bot's BarGoLink pointer dereferences
 // and method calls compile (no-op at runtime).
+#ifdef TORTOISEBOTS_CORE_VMANGOS
+#include "ProgressBar.h"
+#else
 class BarGoLink {
 public:
     BarGoLink() {}
@@ -151,6 +180,7 @@ public:
     void Step() {}
     static void SetOutputState(bool /*state*/) {}
 };
+#endif
 
 // === DBC store aliases ===
 // cmangos accesses spell DBC via `sSpellTemplate.LookupEntry<SpellEntry>(id)`.
@@ -485,8 +515,10 @@ private:
 inline CmangosAreaTriggerStoreProxy sAreaTriggerStore;
 
 // === LfgRoles / LfgRolePriority (cmangos) — bot module's own ClassRoles is similar ===
+#ifndef TORTOISEBOTS_CORE_VMANGOS // VMaNGOS has the cmangos names (LFGDefines.h)
 typedef ClassRoles LfgRoles;
 typedef RolesPriority LfgRolePriority;
+#endif
 
 // === Taxi route view (cmangos has Taxi::Map for in-flight spline tracking) ===
 // Penqle exposes the active route through Player::GetTaxi().GetTaxiPath(). Keep
@@ -789,7 +821,11 @@ inline CmangosSkillLineAbilityStoreProxy sSkillLineAbilityStore;
 struct CmangosChatChannelsStoreProxy
 {
     template<typename T = ChatChannelsEntry>
+#ifdef TORTOISEBOTS_CORE_VMANGOS
+    T const* LookupEntry(uint32 id) const { return ::GetChannelEntryFor(id); }
+#else
     T const* LookupEntry(uint32 id) const { return sObjectMgr.GetChannelEntryFor(id); }
+#endif
     uint32 GetNumRows() const { return 0; }
 };
 inline CmangosChatChannelsStoreProxy sChatChannelsStore;
@@ -798,8 +834,19 @@ inline CmangosChatChannelsStoreProxy sChatChannelsStore;
 struct CmangosGOStorageProxy
 {
     template<typename T = GameObjectInfo>
+#ifdef TORTOISEBOTS_CORE_VMANGOS
+    T const* LookupEntry(uint32 id) const { return sObjectMgr.GetGameObjectTemplate(id); }
+    uint32 GetMaxEntry() const
+    {
+        uint32 maxEntry = 0;
+        for (auto const& itr : sObjectMgr.GetGameObjectInfoMap())
+            maxEntry = std::max(maxEntry, itr.first);
+        return maxEntry + 1;
+    }
+#else
     T const* LookupEntry(uint32 id) const { return sObjectMgr.GetGameObjectInfo(id); }
     uint32 GetMaxEntry() const { return sObjectMgr.GetMaxGameObjectInfoEntry() + 1; }
+#endif
 };
 inline CmangosGOStorageProxy sGOStorage;
 
@@ -871,9 +918,18 @@ inline uint32 GetSpellCastTime(SpellEntry const* spellInfo, Spell const* spell =
 }
 // 3-arg form: cmangos signature is GetSpellCastTime(SpellEntry, caster, Spell).
 inline uint32 GetSpellCastTime(SpellEntry const* spellInfo, WorldObject* caster, Spell const* spell = nullptr) {
+#ifdef TORTOISEBOTS_CORE_VMANGOS
+    return spellInfo ? spellInfo->GetCastTime(dynamic_cast<SpellCaster*>(caster), const_cast<Spell*>(spell)) : 0;
+#else
     return spellInfo ? spellInfo->GetCastTime(caster, const_cast<Spell*>(spell)) : 0;
+#endif
 }
 // IsNextMeleeSwingSpell: cmangos free function checking SPELL_ATTR_ON_NEXT_SWING_1/_2.
+#ifdef TORTOISEBOTS_CORE_VMANGOS
+#define SPELL_ATTR_ON_NEXT_SWING_1 SPELL_ATTR_ON_NEXT_SWING_NO_DAMAGE
+#define SPELL_ATTR_ON_NEXT_SWING_2 SPELL_ATTR_ON_NEXT_SWING
+#define SPELL_ATTR_EX2_AUTOREPEAT_FLAG SPELL_ATTR_EX2_AUTO_REPEAT
+#endif
 inline bool IsNextMeleeSwingSpell(SpellEntry const* spellInfo) {
     return spellInfo && (spellInfo->Attributes & (SPELL_ATTR_ON_NEXT_SWING_1 | SPELL_ATTR_ON_NEXT_SWING_2));
 }
@@ -912,10 +968,12 @@ inline AreaEntry const* GetAreaEntryByMapId(uint32 mapId) {
 inline CmangosSpellTemplateProxy* GetSpellStore() { return &sSpellTemplate; }
 
 // === GetApplicationStartTime (cmangos) — free function returning startup timestamp ===
+#ifndef TORTOISEBOTS_CORE_VMANGOS // VMaNGOS has it in Timer.h
 inline std::chrono::system_clock::time_point GetApplicationStartTime() {
     static auto s_start = std::chrono::system_clock::now();
     return s_start;
 }
+#endif
 
 // === GetTeamIndexByTeamId (cmangos) → BattleGround static method ===
 // Provide free-function forwarder. (BattleGround.h has it as a static.)
@@ -1011,3 +1069,17 @@ inline bool isRealPlayer_Helper(Player* p) {
 }
 inline bool IsInGroup_Helper(Player* a, Player* b, bool sameGroup=false) { if (!a || !b) return false; Group* g = a->GetGroup(); if (!g) return false; if (sameGroup) { Group* og = b->GetGroup(); return g == og; } return g->IsMember(b->GetObjectGuid()); }
 inline bool IsRealPlayer_Helper(Player* p) { return isRealPlayer_Helper(p); }
+
+#ifdef TORTOISEBOTS_CORE_VMANGOS
+#include "VmangosCompat.h"
+#else
+inline bool TbTemplateBindsInstance(CreatureInfo const* info)
+{
+    return info && (info->flags_extra & CREATURE_FLAG_EXTRA_INSTANCE_BIND);
+}
+inline uint32 TbContentPhase() { return sWorld.GetContentPhase(); }
+#define TB_IS_CONDITION_SATISFIED sObjectMgr.IsConditionSatisfied
+inline bool TbAreaTriggerHasScript(uint32 triggerId) { return sScriptMgr.GetAreaTriggerScriptId(triggerId) != 0; }
+inline ObjectGuid TbDividerGuid(Player const* player) { return player->GetDividerGuid(); }
+inline void TbClearDivider(Player* player) { player->SetDividerGuid(ObjectGuid()); }
+#endif

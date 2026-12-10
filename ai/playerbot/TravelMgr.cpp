@@ -924,7 +924,11 @@ bool GrindTravelDestination::IsActive(Player* bot, const PlayerTravelInfo& info)
         preyInfo ? preyInfo->npc_flags : 0,
         preyInfo && preyInfo->xp_multiplier != 0.0f,
         noReputation,
+#ifdef TORTOISEBOTS_CORE_VMANGOS
+        0, // VMaNGOS creature templates have no unit_flags
+#else
         preyInfo ? preyInfo->unit_flags : 0,
+#endif
         preyInfo ? preyInfo->rank : 0);
 }
 

@@ -481,7 +481,11 @@ void FillLiveUnitSnapshot(Player* unit, BotTelemetrySnapshot& snap)
             BattleGroundQueueTypeId queueType = unit->GetBattleGroundQueueTypeId(i);
             if (queueType == BATTLEGROUND_QUEUE_NONE)
                 continue;
+#ifdef TORTOISEBOTS_CORE_VMANGOS
+            BattleGround* bgTemplate = sBattleGroundMgr.GetBattleGroundTemplate(BattleGroundMgr::BgTemplateId(queueType));
+#else
             BattleGround* bgTemplate = sBattleGroundMgr.GetBattleGroundTemplate(BattleGroundMgr::BGTemplateId(queueType));
+#endif
             if (bgTemplate && bgTemplate->GetName())
                 snap.pvpWhere += (snap.pvpWhere.empty() ? "" : ", ") + std::string(bgTemplate->GetName());
         }
@@ -2034,10 +2038,18 @@ void ObservabilityEmitter::EmitServerInfo()
        << ",\"drop_rare\":" << sWorld.getConfig(CONFIG_FLOAT_RATE_DROP_ITEM_RARE)
        << ",\"drop_epic\":" << sWorld.getConfig(CONFIG_FLOAT_RATE_DROP_ITEM_EPIC)
        << ",\"drop_legendary\":" << sWorld.getConfig(CONFIG_FLOAT_RATE_DROP_ITEM_LEGENDARY)
+#ifdef TORTOISEBOTS_CORE_VMANGOS
+       << ",\"honor\":" << 1.0f // VMaNGOS has no honor rate
+#else
        << ",\"honor\":" << sWorld.getConfig(CONFIG_FLOAT_RATE_HONOR)
+#endif
        << ",\"rep_gain\":" << sWorld.getConfig(CONFIG_FLOAT_RATE_REPUTATION_GAIN)
        << ",\"rep_low_kill\":" << sWorld.getConfig(CONFIG_FLOAT_RATE_REPUTATION_LOWLEVEL_KILL)
+#ifdef TORTOISEBOTS_CORE_VMANGOS
+       << ",\"rep_low_quest\":" << 1.0f // VMaNGOS has no low-level quest reputation rate
+#else
        << ",\"rep_low_quest\":" << sWorld.getConfig(CONFIG_FLOAT_RATE_REPUTATION_LOWLEVEL_QUEST)
+#endif
        << ",\"talent\":" << sWorld.getConfig(CONFIG_FLOAT_RATE_TALENT)
        << ",\"bot_xp_mult\":" << sPlayerbotAIConfig.playerbotsXPrate
        << "}"

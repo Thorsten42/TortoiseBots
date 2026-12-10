@@ -164,11 +164,11 @@ uint32 BotLfgService::LoadPlans()
             AreaTriggerEntry const* entry = sAreaTriggerStore.LookupEntry(i);
             if (!entry)
                 continue;
-            MapEntry const* entryMap = sMapStorage.LookupEntry<MapEntry>(entry->mapid);
+            MapEntry const* entryMap = sMapStorage.LookupEntry<MapEntry>(TbMapIdOf(entry));
             if (!entryMap || entryMap->Instanceable())
                 continue;
             row.entranceKnown = true;
-            row.entranceMap = entry->mapid;
+            row.entranceMap = TbMapIdOf(entry);
             row.entranceX = entry->x;
             row.entranceY = entry->y;
             break;
@@ -931,12 +931,17 @@ void BotLfgService::PostInChannel(BotLfgGroup& group, Player* leader)
 {
     std::string const text = BotLfgAdvert::PostText(group.posts, BotLfgAdvert::DungeonName(group.plan),
         group.openRole, group.minLevel, group.maxLevel);
+#ifdef TORTOISEBOTS_CORE_VMANGOS
+    if (!TbSayInChannelAsClient(leader, BotLfgAdvert::kChannel, text))
+        return;
+#else
     ChannelMgr* mgr = channelMgr(leader->GetTeam());
     Channel* channel = mgr ? mgr->GetOrCreateChannel(BotLfgAdvert::kChannel) : nullptr;
     if (!channel)
         return;
     channel->Join(leader->GetObjectGuid(), "", false);
     channel->AsyncSay(leader->GetObjectGuid(), text.c_str(), LANG_UNIVERSAL);
+#endif
     ++group.posts;
     group.lastPostMs = m_nowMs;
     m_channelPostMs[group.team] = m_nowMs;

@@ -81,7 +81,11 @@ void SendBidderRefund(AuctionEntry* auction, MailAuctionAnswers reason)
     if (bidder && bidder->GetSession())
     {
         if (reason == AUCTION_OUTBIDDED)
+#ifdef TORTOISEBOTS_CORE_VMANGOS
+            bidder->GetSession()->SendAuctionOutbiddedMail(auction, auction->bidder, auction->bid);
+#else
             bidder->GetSession()->SendAuctionOutbiddedMail(auction);
+#endif
         else
             bidder->GetSession()->SendAuctionCancelledToBidderMail(auction);
         return;
@@ -648,7 +652,7 @@ bool AhBotService::StepBuyOne()
         ++m_totalBids;
 
         TB_LOG_DEBUG("TortoiseBots: AhBot buyer %u bid %u on auction %u (item %s x%u)",
-            buyerGuidLow, auction->bid, auction->Id, proto->Name1.c_str(), pItem->GetCount());
+            buyerGuidLow, auction->bid, auction->Id, TbNameCStr(proto->Name1), pItem->GetCount());
     }
     else if (eval.action == ai::AhBotBuyDecision::Buyout)
     {
@@ -668,7 +672,7 @@ bool AhBotService::StepBuyOne()
         ++m_totalBuyouts;
 
         TB_LOG_DEBUG("TortoiseBots: AhBot buyer %u bought out auction %u (item %s x%u) for %u",
-            buyerGuidLow, aucId, proto->Name1.c_str(), pItem->GetCount(), eval.amount);
+            buyerGuidLow, aucId, TbNameCStr(proto->Name1), pItem->GetCount(), eval.amount);
     }
 
     return true;

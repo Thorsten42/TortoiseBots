@@ -914,7 +914,11 @@ bool HireProvisionService::CreateCandidate(HireSelection const& sel, uint32_t re
                     hasHorde = true;
             } while (rows->NextRow());
         }
+#ifdef TORTOISEBOTS_CORE_VMANGOS
+        std::vector<PlayerCacheData const*> cached;
+#else
         std::vector<PlayerCacheData*> cached;
+#endif
         sObjectMgr.GetPlayerDataForAccount(id, cached);
         // The row saved async is also missing from the faction read: a cached character of the other
         // team (core ObjectMgr.h PlayerCacheData::uiRace, same TeamForRace) vetoes too.

@@ -208,8 +208,8 @@ bool HasEnemyPlayersValue::Calculate()
 Unit* EnemyPlayerValue::Calculate()
 {
     // Prioritize the duel opponent
-    if (bot->m_duel && !bot->m_duel->opponent.IsEmpty()) {
-        if (Unit* opp = ObjectAccessor::GetUnit(*bot, bot->m_duel->opponent)) {
+    if (bot->m_duel && !TbGuidOf(bot->m_duel->opponent).IsEmpty()) {
+        if (Unit* opp = ObjectAccessor::GetUnit(*bot, TbGuidOf(bot->m_duel->opponent))) {
             if (!sServerFacade.IsFriendlyTo(opp, bot))
                 return opp;
         }

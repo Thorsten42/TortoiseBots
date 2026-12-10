@@ -3872,11 +3872,19 @@ void PlayerbotFactory::InitAmmo()
                     Item* ammo = quiverBag->GetItemByPos(i);
                     if (!ammo)
                         continue;
+#ifdef TORTOISEBOTS_CORE_VMANGOS
+                    quiverBag->RemoveItem(i);
+#else
                     quiverBag->RemoveItem(i, false);
+#endif
                     ItemPosCountVec dest;
                     if (bot->CanStoreItem(NULL_BAG, NULL_SLOT, dest, ammo, false) != EQUIP_ERR_OK)
                     {
+#ifdef TORTOISEBOTS_CORE_VMANGOS
+                        quiverBag->StoreItem(i, ammo);
+#else
                         quiverBag->StoreItem(i, ammo, false);
+#endif
                         movedAll = false;
                         break;
                     }

@@ -313,7 +313,7 @@ void AttackersValue::AddTargetsOf(Player* player, std::set<Unit*>& targets, std:
         if (bot == player && bot->m_duel && bot->m_duel->opponent)
         {
             // Penqle's DuelInfo::opponent is an ObjectGuid; resolve to Unit*.
-            if (Unit* opp = ObjectAccessor::GetUnit(*bot, bot->m_duel->opponent))
+            if (Unit* opp = ObjectAccessor::GetUnit(*bot, TbGuidOf(bot->m_duel->opponent)))
                 units.insert(opp);
         }
 
@@ -470,7 +470,7 @@ bool AttackersValue::IsValid(Unit* target, Player* player, Player* owner, bool c
             return false;
         }
 
-        const bool isDuelOpponent = player->m_duel && player->m_duel->opponent == target->getObjectGuid();
+        const bool isDuelOpponent = player->m_duel && TbGuidOf(player->m_duel->opponent) == target->getObjectGuid();
 
         // Don't check distance on duel opponents
         if (!isDuelOpponent)

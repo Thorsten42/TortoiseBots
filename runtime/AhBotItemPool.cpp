@@ -624,7 +624,7 @@ void AhBotItemPool::Load()
     std::unordered_map<uint32_t, uint32_t> itemPhases;
     CollectObtainableAndPhases(obtainableItems, recipeProducedItems, unlimitedVendorItems, itemPhases);
 
-    uint32_t const contentPhase = sWorld.GetContentPhase();
+    uint32_t const contentPhase = TbContentPhase();
     ai::AhBotItemFilterConfig const filterCfg = BuildFilterConfigFromPlayerbotConfig(contentPhase);
     ai::AhBotItemFilterConfig unphasedCfg = filterCfg;
     unphasedCfg.respectContentPhase = false;

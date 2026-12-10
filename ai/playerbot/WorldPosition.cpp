@@ -394,7 +394,11 @@ bool WorldPosition::IsInStaticLineOfSight(WorldPosition pos, float heightMod) co
     float dstY = pos.y;
     float dstZ = pos.z + heightMod;
 
+#ifdef TORTOISEBOTS_CORE_VMANGOS
+    return VMAP::VMapFactory::createOrGetVMapManager()->isInLineOfSight(mapId, srcX, srcY, srcZ, dstX, dstY, dstZ, false);
+#else
     return VMAP::VMapFactory::createOrGetVMapManager()->isInLineOfSight(mapId, srcX, srcY, srcZ, dstX, dstY, dstZ);
+#endif
 }
 
 float WorldPosition::projectOnSegment(const WorldPosition& p1, const WorldPosition& p2) const
@@ -928,6 +932,14 @@ bool WorldPosition::HasFaction(const Team team) const
 std::set<GenericTransport*> WorldPosition::getTransports(uint32 entry)
 {
     std::set<GenericTransport*> transports;
+#ifdef TORTOISEBOTS_CORE_VMANGOS
+    // Boats & zeppelins: the continent map holds its transports (made once
+    // at load, so reading the set from another map's thread is safe).
+    if (Map* transportMap = sMapMgr.FindMap(getMapId(), 0))
+        for (GenericTransport* transport : transportMap->GetTransports())
+            if (transport && (!entry || transport->GetEntry() == entry))
+                transports.insert(transport);
+#else
     HashMapHolder<Transport>::ReadGuard guard(HashMapHolder<Transport>::GetLock());
     for (auto const& transportEntry : HashMapHolder<Transport>::GetContainer()) // Boats & zeppelins.
     {
@@ -935,6 +947,7 @@ std::set<GenericTransport*> WorldPosition::getTransports(uint32 entry)
         if (transport && transport->GetMapId() == getMapId() && (!entry || transport->GetEntry() == entry))
             transports.insert(transport);
     }
+#endif
 
     if (transports.empty() || !entry) //Elevators&rams
     {

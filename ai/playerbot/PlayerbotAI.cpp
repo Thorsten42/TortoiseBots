@@ -1452,9 +1452,9 @@ bool PlayerbotAI::CanEnterArea(const AreaTrigger* area)
 {
     if (sRandomBotFacade.IsRandomBot(GetBot()))
     {
-        DungeonPersistentState* state = bot->GetBoundInstanceSaveForSelfOrGroup(area->mapid);
-        Map* map = sMapMgr.FindMap(area->mapid, state ? state->GetInstanceId() : 0);
-        const MapEntry* mapEntry = sMapStore.LookupEntry(area->mapid);
+        DungeonPersistentState* state = bot->GetBoundInstanceSaveForSelfOrGroup(TbMapIdOf(area));
+        Map* map = sMapMgr.FindMap(TbMapIdOf(area), state ? state->GetInstanceId() : 0);
+        const MapEntry* mapEntry = sMapStore.LookupEntry(TbMapIdOf(area));
 
         // check if this account try to abuse reseting instance
         if (mapEntry->IsNonRaidDungeon())
@@ -1467,7 +1467,7 @@ bool PlayerbotAI::CanEnterArea(const AreaTrigger* area)
         if (map && map->IsDungeon())
         {
             // cannot enter if the instance is full (player cap), GMs don't count, must not check when teleporting around the same map
-            if (bot->GetMapId() != area->mapid)
+            if (bot->GetMapId() != TbMapIdOf(area))
             {
                 if (((DungeonMap*)map)->GetPlayersCountExceptGMs() >= ((DungeonMap*)map)->GetMaxPlayers())
                 {
@@ -1481,7 +1481,7 @@ bool PlayerbotAI::CanEnterArea(const AreaTrigger* area)
                 }
 
                 // Bind Checks
-                InstancePlayerBind* pBind = bot->GetBoundInstance(area->mapid);
+                InstancePlayerBind* pBind = bot->GetBoundInstance(TbMapIdOf(area));
                 if (pBind && pBind->perm && pBind->state != state)
                 {
                     return false;
@@ -1546,7 +1546,7 @@ bool PlayerbotAI::IsGroupMemberNearInCombat()
             continue;
 
         // A duel is not the group's fight.
-        if (member->m_duel && member->GetVictim() && member->GetVictim()->GetObjectGuid() == member->m_duel->opponent)
+        if (member->m_duel && member->GetVictim() && member->GetVictim()->GetObjectGuid() == TbGuidOf(member->m_duel->opponent))
             continue;
 
         if (sServerFacade.GetDistance2d(bot, member) <= sPlayerbotAIConfig.sightDistance)
@@ -5875,8 +5875,8 @@ float PlayerbotAI::GetRange(std::string type)
 //Copy from reputation GetFactionReaction
 ReputationRank PlayerbotAI::GetFactionReaction(FactionTemplateEntry const* thisTemplate, FactionTemplateEntry const* otherTemplate)
 {
-    MANGOS_ASSERT(thisTemplate)
-        MANGOS_ASSERT(otherTemplate)
+    MANGOS_ASSERT(thisTemplate);
+        MANGOS_ASSERT(otherTemplate);
 
         // Original logic begins
 

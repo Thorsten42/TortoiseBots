@@ -66,6 +66,10 @@ std::vector<uint32> const vFlagsWS = { GO_WS_SILVERWING_FLAG, GO_WS_WARSONG_FLAG
 // objects, one neutral entry for all three nodes.
 std::vector<uint32> const vFlagsSV = { BG_SV_OBJECTID_BANNER_0, BG_SV_OBJECTID_BANNER_A, BG_SV_OBJECTID_BANNER_CONT_A,
                                        BG_SV_OBJECTID_BANNER_H, BG_SV_OBJECTID_BANNER_CONT_H };
+// The paths live in a namespace of their own: a core can carry the same
+// global names (VMaNGOS's battle bots have vPath_*/vPaths_* in the game library).
+namespace TortoiseBotsBgPaths {
+
 // Sunnyglade Valley and Blood Ring have no waypoint paths: the navmesh walks
 // the bot straight to its objective.
 std::vector<BattleBotPath*> const vPaths_None;
@@ -1745,6 +1749,9 @@ std::vector<BattleBotPath*> const vPaths_HordeMine =
     &vPath_AV_Coldtooth_Mine_Entrance_to_Coldtooth_Mine_Boss,
 };
 
+} // namespace TortoiseBotsBgPaths
+using namespace TortoiseBotsBgPaths;
+
 static std::pair<uint32, uint32> AB_AttackObjectives[] =
 {
     // Attack
@@ -2374,7 +2381,11 @@ uint32 BGTactics::wsgFlagRole(BattleGround* bg)
     uint32 key = (bg->GetInstanceID() + 1) * 0x9E3779B1u;
     for (auto const& itr : bg->GetPlayers())
     {
+#ifdef TORTOISEBOTS_CORE_VMANGOS
+        if (itr.second.playerTeam == bot->GetTeam())
+#else
         if (itr.second.PlayerTeam == bot->GetTeam())
+#endif
             key += (itr.first.GetCounter() + 1) * 0x85EBCA6Bu;
     }
     key &= ~3u;
@@ -2388,7 +2399,11 @@ uint32 BGTactics::wsgFlagRole(BattleGround* bg)
     uint32 const myGuid = bot->GetGUIDLow();
     for (auto const& itr : bg->GetPlayers())
     {
+#ifdef TORTOISEBOTS_CORE_VMANGOS
+        if (itr.second.playerTeam != bot->GetTeam())
+#else
         if (itr.second.PlayerTeam != bot->GetTeam())
+#endif
             continue;
 
         Player* p = sObjectMgr.GetPlayer(itr.first);
@@ -2490,7 +2505,15 @@ static bool SvNodeStates(BattleGround* bg, uint8 (&states)[BG_SV_DYNAMIC_NODES_C
 {
     WorldPacket data;
     uint32 count = 0;
+#ifdef TORTOISEBOTS_CORE_VMANGOS
+    std::vector<std::pair<uint32, int32>> stateList;
+    bg->FillInitialWorldStates(stateList);
+    for (auto const& worldState : stateList)
+        data << uint32(worldState.first) << uint32(worldState.second);
+    count = uint32(stateList.size());
+#else
     bg->FillInitialWorldStates(data, count);
+#endif
 
     bool found[BG_SV_DYNAMIC_NODES_COUNT] = {};
     data.rpos(0);

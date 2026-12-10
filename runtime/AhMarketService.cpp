@@ -452,7 +452,7 @@ AhMarketService::PostResult AhMarketService::TryPostForBot(Player* bot, bool all
         sRandomBotFacade.SetValue(bot->GetGUIDLow(), "ahMarketLastPost", 1, "", (int32)sPlayerbotAIConfig.ahMarketInterval * 2);
         sPlayerbotAIConfig.logEvent(ai, "AhMarket", proto->Name1, std::to_string(proto->ItemId));
         TB_LOG_DEBUG("TortoiseBots: AhMarket bot %s posted %s x%u for %u buyout (deposit %u) via auctioneer %s",
-            bot->GetName(), proto->Name1.c_str(), count, buyout, deposit, auctioneer->GetName());
+            bot->GetName(), TbNameCStr(proto->Name1), count, buyout, deposit, auctioneer->GetName());
 
         return PostResult::Posted;
     }
@@ -628,7 +628,7 @@ bool AhMarketService::BuyAuctionCandidate(AuctionEntry* auction, AuctionHouseObj
     ++m_totalBought;
     TB_LOG_DEBUG("TortoiseBots: AhMarket buyer %s placed %s on auc %u (item %s x%u) for %u",
         buyer->GetName(), (buyout > 0 && targetPrice == buyout) ? "buyout" : "bid",
-        auction->Id, proto->Name1.c_str(), count, targetPrice);
+        auction->Id, TbNameCStr(proto->Name1), count, targetPrice);
 
     return true;
 }
