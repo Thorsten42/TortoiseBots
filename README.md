@@ -1,7 +1,6 @@
 <img width="2752" height="1536" alt="TortoiseBots" src="https://github.com/user-attachments/assets/a9a7f76d-b8ac-46f0-a058-30836559fe54" />
 
-[![Latest release](https://img.shields.io/github/v/release/Sagiroth/TortoiseBots?label=release&logo=github)](https://github.com/Sagiroth/TortoiseBots/releases/latest)
-[![Linux + Windows build](https://img.shields.io/github/actions/workflow/status/Sagiroth/TortoiseBots/build.yml?branch=main&event=push&label=Linux%20%2B%20Windows%20build&logo=github)](https://github.com/Sagiroth/TortoiseBots/actions/workflows/build.yml?query=branch%3Amain)
+[![Latest release](https://img.shields.io/gitlab/v/release/tortoisebots/TortoiseBots?label=release&logo=gitlab)](https://gitlab.com/tortoisebots/TortoiseBots/-/releases/permalink/latest)
 [![Support on Ko-fi](https://img.shields.io/badge/Ko--fi-support-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/sagiroth)
 [![Discord](https://img.shields.io/badge/Discord-join-5865F2?logo=discord&logoColor=white)](https://discord.gg/A2QeKRtHcb)
 
@@ -10,7 +9,7 @@
 An independent, native PlayerBots module for **Tortoise WoW 1.18.1** ([`tortoise-wow`](https://github.com/tortoise-wow/tortoise-wow), `main` branch). Bot AI, combat strategies, and lifecycle management live entirely inside this module as decoupled C++ headless sessions with no game client; the core compiles and runs cleanly without it.
 
 > [!TIP]
-> **New here? Start with [Getting Started](docs/play/getting-started.md)** — client setup, [TortoiseBotsManager](https://github.com/TortoiseBots/TortoiseBotsManager) (`/tbm`), bringing alts into your party, and the [feature table](docs/play/features.md).
+> **New here? Start with [Getting Started](docs/play/getting-started.md)** — client setup, [TortoiseBotsManager](https://gitlab.com/tortoisebots/TortoiseBotsManager) (`/tbm`), bringing alts into your party, and the [feature table](docs/play/features.md).
 
 ## Highlights
 
@@ -24,7 +23,7 @@ An independent, native PlayerBots module for **Tortoise WoW 1.18.1** ([`tortoise
 Inside your `tortoise-wow` (`main` branch) checkout:
 
 ```bash
-git clone https://github.com/Sagiroth/TortoiseBots.git modules/TortoiseBots
+git clone https://gitlab.com/tortoisebots/TortoiseBots.git modules/TortoiseBots
 cmake -B build -DMODULES=static -DMODULE_TORTOISEBOTS=static
 cmake --build build -j"$(nproc)"
 ```
@@ -51,7 +50,7 @@ Install copies `aiplayerbot.conf.dist` next to `mangosd.conf` and creates `aipla
 TortoiseBots is made by **Sagiroth**. Forks, repacks, Docker bundles, videos, and public servers are welcome — please credit it:
 
 ```text
-Playerbots: TortoiseBots by Sagiroth — https://github.com/Sagiroth/TortoiseBots
+Playerbots: TortoiseBots by Sagiroth — https://gitlab.com/tortoisebots/TortoiseBots
 ```
 
 Keep the in-game attribution line (`by Sagiroth`, source URL, licence) visible in modified builds (see [`NOTICE.md`](NOTICE.md#attribution-author-notice)). Optional support: [**Ko-fi**](https://ko-fi.com/sagiroth).
