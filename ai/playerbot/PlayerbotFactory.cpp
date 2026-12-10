@@ -1,5 +1,6 @@
 
 #include "playerbot/playerbot.h"
+#include "runtime/CoreSqlColumns.h"
 #include "playerbot/PlayerbotFactory.h"
 #include <map>
 #include "playerbot/PerformanceMonitor.h"
@@ -163,15 +164,15 @@ void PlayerbotFactory::PruneDuplicateEquipRows()
         CharacterDatabase.PExecute(
             "DELETE ci FROM character_inventory ci WHERE ci.guid = %u AND ci.bag = 0 "
             "AND ci.slot IN (4,6,7,15,16,17) "
-            "AND ci.item NOT IN (SELECT item FROM (SELECT x.item, "
-            "ROW_NUMBER() OVER (PARTITION BY x.slot ORDER BY it.item_level DESC, it.Quality DESC, x.item DESC) rn "
-            "FROM character_inventory x JOIN `%s`.item_template it ON it.entry = x.item_template "
+            "AND ci." TB_COL_INV_ITEM " NOT IN (SELECT " TB_COL_INV_ITEM " FROM (SELECT x." TB_COL_INV_ITEM ", "
+            "ROW_NUMBER() OVER (PARTITION BY x.slot ORDER BY it.item_level DESC, it.Quality DESC, x." TB_COL_INV_ITEM " DESC) rn "
+            "FROM character_inventory x JOIN `%s`.item_template it ON it.entry = x." TB_COL_INV_ITEM_ENTRY " "
             "WHERE x.guid = %u AND x.bag = 0 AND x.slot IN (4,6,7,15,16,17)) t WHERE t.rn = 1)",
             guid, worldDb.c_str(), guid);
     }
     CharacterDatabase.PExecute(
-        "DELETE ii FROM item_instance ii LEFT JOIN character_inventory ci ON ci.item = ii.guid "
-        "WHERE ci.item IS NULL AND ii.owner_guid = %u",
+        "DELETE ii FROM item_instance ii LEFT JOIN character_inventory ci ON ci." TB_COL_INV_ITEM " = ii.guid "
+        "WHERE ci." TB_COL_INV_ITEM " IS NULL AND ii.owner_guid = %u",
         guid);
 }
 

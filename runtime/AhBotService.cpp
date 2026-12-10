@@ -21,6 +21,7 @@
  */
 
 #include "AhBotService.h"
+#include "runtime/CoreSqlColumns.h"
 #include "AhBotItemPool.h"
 #include "AhBotPricing.h"
 #include "AhBotSellerAccount.h"
@@ -647,7 +648,7 @@ bool AhBotService::StepBuyOne()
                 ownerPlayer->GetSession()->SendAuctionOwnerNotification(auction, false);
         }
 
-        CharacterDatabase.PExecute("UPDATE auction SET buyguid = '%u', lastbid = '%u' WHERE id = '%u'",
+        CharacterDatabase.PExecute("UPDATE auction SET " TB_COL_AUCTION_BUYER " = '%u', " TB_COL_AUCTION_BID " = '%u' WHERE id = '%u'",
             auction->bidder, auction->bid, auction->Id);
         ++m_totalBids;
 

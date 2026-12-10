@@ -1,5 +1,6 @@
 // pi-lens-ignore-file: clang:pp_file_not_found,clang:unknown_typename,clang:use_of_undeclared_identifier,clang:unknown_type_name,clang:undeclared_var_use,clang:incomplete_member_access
 #include "AhBotSellerAccount.h"
+#include "runtime/CoreSqlColumns.h"
 
 #include "BotNameService.h"
 #include "runtime/policy/ah/AhBotSellerAccountPolicy.h"
@@ -215,7 +216,7 @@ void AhBotSellerAccount::EnsureLoadedLocked() const
         std::unique_ptr<QueryResult> liveRows(CharacterDatabase.PQuery(
             "SELECT c.`guid`, c.`race` FROM `characters` c "
             "INNER JOIN `tortoise_bots_ahbot_seller` s ON s.`guid` = c.`guid` "
-            "WHERE c.`account` = '%u' AND c.`deleteDate` IS NULL ORDER BY c.`guid`",
+            "WHERE c.`account` = '%u' AND c.`" TB_COL_CHAR_DELETED "` IS NULL ORDER BY c.`guid`",
             m_accountId));
         if (liveRows)
         {
@@ -491,6 +492,8 @@ void AhBotSellerAccount::RunRepairCheck()
 
         std::string pw = GenerateRandomPassword();
         AccountOpResult res = sAccountMgr.CreateAccount(normalizedName, pw);
+#ifndef TORTOISEBOTS_CORE_VMANGOS
+        // VMaNGOS's CreateAccount asks the login DB, not a name cache.
         if (res == AOR_NAME_ALREDY_EXIST)
         {
             // The login DB has no row (checked above), but the core keeps deleted
@@ -509,6 +512,7 @@ void AhBotSellerAccount::RunRepairCheck()
                 res = AOR_OK;
             }
         }
+#endif
         if (res != AOR_OK)
         {
             sLog.outError("TortoiseBots: AhBot could not create seller account '%s' (result %u)",
@@ -550,7 +554,7 @@ void AhBotSellerAccount::RunRepairCheck()
 
     // Verify active non-deleted characters on this account.
     std::unique_ptr<QueryResult> charCountRes(CharacterDatabase.PQuery(
-        "SELECT COUNT(*) FROM `characters` WHERE `account` = '%u' AND `deleteDate` IS NULL", accountId));
+        "SELECT COUNT(*) FROM `characters` WHERE `account` = '%u' AND `" TB_COL_CHAR_DELETED "` IS NULL", accountId));
     if (!charCountRes)
     {
         sLog.outError("TortoiseBots: AhBot seller repair could not query characters on account %u", accountId);
@@ -571,7 +575,7 @@ void AhBotSellerAccount::RunRepairCheck()
             "SELECT c.`guid`, c.`race`, s.`account_id`, s.`faction` "
             "FROM `characters` c "
             "LEFT JOIN `tortoise_bots_ahbot_seller` s ON s.`guid` = c.`guid` "
-            "WHERE c.`account` = '%u' AND c.`deleteDate` IS NULL ORDER BY c.`guid`",
+            "WHERE c.`account` = '%u' AND c.`" TB_COL_CHAR_DELETED "` IS NULL ORDER BY c.`guid`",
             accountId));
         if (!charRows)
         {
@@ -744,7 +748,7 @@ uint32_t AhBotSellerAccount::PurgeSellerMail(uint32_t maxMails)
 
     std::string receiverList = JoinUintList(sellers, 0, sellers.size());
     std::unique_ptr<QueryResult> mails(CharacterDatabase.PQuery(
-        "SELECT `id`, `itemTextId`, `has_items` FROM `mail` WHERE `receiver` IN (%s) LIMIT %u",
+        "SELECT `id`, `" TB_COL_MAIL_ITEM_TEXT "`, `has_items` FROM `mail` WHERE `" TB_COL_MAIL_RECEIVER "` IN (%s) LIMIT %u",
         receiverList.c_str(), maxMails));
     if (!mails)
         return 0;

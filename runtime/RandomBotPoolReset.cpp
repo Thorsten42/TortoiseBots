@@ -1,4 +1,5 @@
 #include "RandomBotPoolReset.h"
+#include "runtime/CoreSqlColumns.h"
 
 #include "AhBotSellerAccount.h"
 #include "RandomBotAccountRegistry.h"
@@ -140,7 +141,7 @@ bool RandomBotPoolReset::SnapshotTargets(std::string& error)
     std::string accounts = RandomBotAccountRegistry::Instance().AccountIdList();
     std::unique_ptr<QueryResult> rows(CharacterDatabase.PQuery(
         "SELECT `guid`, `account`, `name` FROM `characters` "
-        "WHERE `deleteDate` IS NULL AND `account` IN (%s) "
+        "WHERE `" TB_COL_CHAR_DELETED "` IS NULL AND `account` IN (%s) "
         "AND `guid` NOT IN (SELECT `bot_guid` FROM `tortoise_bots_claimed`) "
         "AND `guid` NOT IN (SELECT s.`friend` FROM `character_social` s "
         "JOIN `characters` o ON o.`guid` = s.`guid` WHERE (s.`flags` & 1) AND o.`account` NOT IN (%s)) "
@@ -211,7 +212,7 @@ bool RandomBotPoolReset::PreflightGuilds(std::string& error) const
 
     uint32 ledGuilds = 0;
     std::unique_ptr<QueryResult> count(CharacterDatabase.PQuery(
-        "SELECT COUNT(*) FROM `guild` WHERE `leaderguid` IN (%s)", guidList.c_str()));
+        "SELECT COUNT(*) FROM `guild` WHERE `" TB_COL_GUILD_LEADER "` IN (%s)", guidList.c_str()));
     if (!count)
     {
         error = "guild preflight query failed";
@@ -227,11 +228,11 @@ bool RandomBotPoolReset::PreflightGuilds(std::string& error) const
     // must not be touched by a pool reset, so any non-pool member blocks the
     // whole reset before the first deletion.
     std::unique_ptr<QueryResult> rows(CharacterDatabase.PQuery(
-        "SELECT g.`guildid`, g.`name`, g.`leaderguid`, gm.`guid`, c.`account` "
+        "SELECT g.`" TB_COL_GUILD_ID "`, g.`name`, g.`" TB_COL_GUILD_LEADER "`, gm.`guid`, c.`account` "
         "FROM `guild` g "
-        "LEFT JOIN `guild_member` gm ON gm.`guildid` = g.`guildid` "
+        "LEFT JOIN `guild_member` gm ON gm.`" TB_COL_GUILD_ID "` = g.`" TB_COL_GUILD_ID "` "
         "LEFT JOIN `characters` c ON c.`guid` = gm.`guid` "
-        "WHERE g.`leaderguid` IN (%s)", guidList.c_str()));
+        "WHERE g.`" TB_COL_GUILD_LEADER "` IN (%s)", guidList.c_str()));
     if (!rows)
     {
         error = "guild membership preflight query failed";

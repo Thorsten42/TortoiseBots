@@ -1,5 +1,6 @@
 // pi-lens-ignore-file: all
 #include "BotCommandHandlers.h"
+#include "runtime/CoreSqlColumns.h"
 #include "CommandShared.h"
 #include "BotCommandContext.h"
 // pi-lens-ignore: clang:pp_file_not_found
@@ -241,7 +242,7 @@ static bool HandlePoolAccounts(ChatHandler* handler)
     {
         uint32 characters = 0;
         std::unique_ptr<QueryResult> count(CharacterDatabase.PQuery(
-            "SELECT COUNT(*) FROM `characters` WHERE `deleteDate` IS NULL AND `account` = '%u'", account.accountId));
+            "SELECT COUNT(*) FROM `characters` WHERE `" TB_COL_CHAR_DELETED "` IS NULL AND `account` = '%u'", account.accountId));
         if (count)
             characters = count->Fetch()[0].GetUInt32();
         handler->PSendSysMessage("  #%u %s [%s] - %u character(s)%s",

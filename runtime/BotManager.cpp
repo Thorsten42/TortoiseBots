@@ -1,4 +1,5 @@
 #include "../ai/playerbot/GroupMembers.h"
+#include "runtime/CoreSqlColumns.h"
 #include "BotManager.h"
 #include "AbandonedInstancePolicy.h"
 #include "BotActivityLease.h"
@@ -1374,7 +1375,7 @@ void BotManager::OnPlayerLogin(::Player* player)
         // current slot. So "owns a pet" is a row question, not an
         // IsLoaded question. Stabled pets stay: they are not in play.
         std::unique_ptr<QueryResult> petRows(CharacterDatabase.PQuery(
-            "SELECT id FROM character_pet WHERE owner = '%u' AND (slot = '%u' OR slot > '%u')",
+            "SELECT id FROM character_pet WHERE " TB_COL_PET_OWNER " = '%u' AND (slot = '%u' OR slot > '%u')",
             player->GetGUIDLow(), uint32(PET_SAVE_AS_CURRENT), uint32(PET_SAVE_LAST_STABLE_SLOT)));
 
         PlayerBotClassificationInputs const classification = ClassifyBot(entry);
@@ -1899,7 +1900,7 @@ std::vector<OwnedCharacter> BotManager::GetOwnedCharacters(uint32_t ownerAccount
         "FROM `characters` c "
         "LEFT JOIN `tortoise_bots_owned_character` o "
         "ON o.`character_guid` = c.`guid` AND o.`owner_account_id` = '%u' "
-        "WHERE c.`deleteDate` IS NULL "
+        "WHERE c.`" TB_COL_CHAR_DELETED "` IS NULL "
         "AND (c.`account` = '%u' OR o.`character_guid` IS NOT NULL) "
         "ORDER BY c.`name`, c.`guid`",
         ownerAccountId, ownerAccountId));

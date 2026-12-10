@@ -9,6 +9,7 @@
 // per distinct reagent; the auction mirror (a cached read) says whether the
 // counter may have it, never a live auction scan.
 #include "BotCommandHandlers.h"
+#include "runtime/CoreSqlColumns.h"
 #include "CommandShared.h"
 
 #include "../ai/playerbot/GuildOrderSources.h"
@@ -171,7 +172,7 @@ bool PreviewGuildHasMaker(Player* self, uint32_t guildId, uint32_t itemId, bool 
     if (!self || !guildId || !itemId)
         return false;
     std::unique_ptr<QueryResult> result(CharacterDatabase.PQuery(
-        "SELECT `guid` FROM `guild_member` WHERE `guildid` = '%u' ORDER BY `guid`",
+        "SELECT `guid` FROM `guild_member` WHERE `" TB_COL_GUILD_ID "` = '%u' ORDER BY `guid`",
         guildId));
     if (!result)
         return false;

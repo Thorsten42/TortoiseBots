@@ -1,4 +1,5 @@
 #include "RandomBotAccountRegistry.h"
+#include "runtime/CoreSqlColumns.h"
 
 #include "AhBotSellerAccount.h"
 #include "runtime/policy/ah/AhBotSellerAccountPolicy.h"
@@ -209,7 +210,7 @@ bool RandomBotAccountRegistry::CountManagedCharacters(uint32_t& out, std::string
 
     std::string accounts = AccountIdList();
     std::unique_ptr<QueryResult> count(CharacterDatabase.PQuery(
-        "SELECT COUNT(*) FROM `characters` WHERE `deleteDate` IS NULL AND `account` IN (%s) "
+        "SELECT COUNT(*) FROM `characters` WHERE `" TB_COL_CHAR_DELETED "` IS NULL AND `account` IN (%s) "
         "AND `guid` NOT IN (SELECT `bot_guid` FROM `tortoise_bots_claimed`) "
         "AND `guid` NOT IN (SELECT s.`friend` FROM `character_social` s "
         "JOIN `characters` o ON o.`guid` = s.`guid` WHERE (s.`flags` & 1) AND o.`account` NOT IN (%s))",
@@ -364,7 +365,7 @@ bool RandomBotAccountRegistry::DiscoverPrefixMatches(std::vector<LegacyAccount>&
     for (LegacyAccount& account : out)
     {
         std::unique_ptr<QueryResult> count(CharacterDatabase.PQuery(
-            "SELECT COUNT(*) FROM `characters` WHERE `account` = '%u' AND `deleteDate` IS NULL",
+            "SELECT COUNT(*) FROM `characters` WHERE `account` = '%u' AND `" TB_COL_CHAR_DELETED "` IS NULL",
             account.accountId));
         if (!count)
         {
