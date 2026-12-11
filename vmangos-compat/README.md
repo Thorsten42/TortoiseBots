@@ -1,7 +1,7 @@
 # VMaNGOS compatibility headers
 
 TortoiseBots is written against the Tortoise WoW core. On the VMaNGOS
-port of it (`tortoise_version` of Thorsten42/vmangos),
+port of it (`tortoise-1181` of Thorsten42/vmangos),
 `TortoiseBots.cmake` recognises the core (`class GenericTransport` in
 `src/game/Transports/Transport.h`), defines `TORTOISEBOTS_CORE_VMANGOS`,
 builds the module as C++17 (the core stays C++14) and puts this directory
