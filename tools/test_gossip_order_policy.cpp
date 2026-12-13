@@ -84,7 +84,7 @@ static void TestPlain()
     CHECK(IsPlainOption(ScriptChat("Will you blow up that door now?")));
     // Database options: only GOSSIP_OPTION_GOSSIP.
     CHECK(IsPlainOption(DbOption("Tell me about the war.", kOptionGossip)));
-    for (uint32_t id = 0; id < kOptionMax; ++id)
+    for (uint32_t id = 0; id < OptionMax(); ++id)
         if (id != kOptionGossip)
             CHECK(!IsPlainOption(DbOption("x", id)));
     CHECK(!IsPlainOption(DbOption("I want to browse your goods.", 3, kIconVendor)));   // vendor
