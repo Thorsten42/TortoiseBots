@@ -475,7 +475,11 @@ namespace ai
 	{
 	public:
 		TravelMgr() {};
-        ~TravelMgr() { Clear(); };
+        // The static is destroyed at process exit, when the core's ObjectAccessor singleton is already gone and
+        // touching it throws inside the destructor (terminate, 0xC0000409). The destructor frees only what this
+        // object owns; Clear() (player targets too) is for callers while the core is alive.
+        ~TravelMgr() { ClearData(); };
+        void ClearData();
 		void LoadQuestTravelTable();
 
 		void GetPopulatedGrids();
