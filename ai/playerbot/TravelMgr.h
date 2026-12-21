@@ -150,6 +150,8 @@ namespace ai
 	{
 	public:
 		TravelDestination() {}
+		// Destinations are deleted through TravelDestination* (TravelMgr::ClearData), so the destructor must be virtual.
+		virtual ~TravelDestination() = default;
 
 		//void AddPoint(WorldPosition* pos) { points.push_back(pos); }
 
@@ -479,7 +481,6 @@ namespace ai
         // touching it throws inside the destructor (terminate, 0xC0000409). The destructor frees only what this
         // object owns; Clear() (player targets too) is for callers while the core is alive.
         ~TravelMgr() { ClearData(); };
-        void ClearData();
 		void LoadQuestTravelTable();
 
 		void GetPopulatedGrids();
@@ -569,6 +570,8 @@ namespace ai
 		uint32 GetTaxiNodeZoneId(uint32 taxiNodeId) const;
 	private:
 		void Clear();
+		// Frees only what this manager owns (no core singleton): the destructor's half of Clear().
+		void ClearData();
 		void SetNullTravelTarget(Player* player) const;
 		void AddMapTransfer(WorldPosition start, WorldPosition end, float portalDistance = 0.1f, bool makeShortcuts = true);
 
