@@ -174,7 +174,7 @@ Controls whether hired companions loot corpses and roll on group loot.
 <details>
 <summary>How it works in detail</summary>
 
-When set to `1`, hired companions loot as before. When set to `0`, a hire never opens a corpse and passes on every roll, so the master and the party get all the loot. Hired companions never quest, whatever this is set to. Pool bots and owned alts are unaffected.
+When set to `1`, hired companions loot as before. When set to `0`, a hire never opens a corpse, passes on every roll and gives up its loot turn at the kill, so the master and the party get all the loot. Hired companions never quest, whatever this is set to. Pool bots and owned alts are unaffected.
 
 </details>
 
