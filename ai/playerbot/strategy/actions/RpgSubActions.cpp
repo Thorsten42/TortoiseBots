@@ -398,10 +398,7 @@ bool RpgTradeUsefulAction::Execute(Event& event)
             if (!urand(0, 4) || items.size() < 2) //Complete the trade if we have no more items to trade.
             {
                 //bot->Say("End trade with" + chat->formatWorldobject(player), (bot->GetTeam() == ALLIANCE ? LANG_COMMON : LANG_ORCISH));
-                WorldPacket p;
-                uint32 status = TRADE_STATUS_TRADE_ACCEPT;
-                p << status;
-                bot->GetSession()->HandleAcceptTradeOpcode(p);
+                TbAcceptTrade(bot);
             }
         }
         //else
@@ -489,10 +486,7 @@ bool RpgEnchantAction::Execute(Event& event)
                     if (isRealPlayer_Helper(player) && bot->GetGroup() && bot->GetGroup()->IsMember(guidP))
                         ai->TellPlayerNoFacing(GetMaster(), "Let me enchant this " + chat->formatItem(item) + " with " + chat->formatSpell(spellId) + " for you " + player->GetName() + ".", PlayerbotSecurityLevel::PLAYERBOT_SECURITY_ALLOW_ALL, false);
 
-                    WorldPacket p;
-                    uint32 status = TRADE_STATUS_TRADE_ACCEPT;
-                    p << status;
-                    bot->GetSession()->HandleAcceptTradeOpcode(p);
+                    TbAcceptTrade(bot);
                 }
             }
 

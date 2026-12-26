@@ -147,6 +147,20 @@ private:
 };
 #include "VmangosSessionHandlers.h"
 
+// --- Accepting a trade. The accept names the state of the partner's offer it
+// was given for, and VMaNGOS turns an accept for an older offer down. The bots
+// decide on the live TradeData, so theirs is always for the current offer.
+inline void TbAcceptTrade(Player* bot)
+{
+    TradeData const* mine = bot->GetTradeData();
+    TradeData const* theirs = mine ? mine->GetTraderData() : nullptr;
+    if (!theirs)
+        return;
+    WorldPacket accept(CMSG_ACCEPT_TRADE, 4);
+    accept << uint32(theirs->GetServerStateIndex());
+    bot->GetSession()->HandleAcceptTradeOpcode(accept);
+}
+
 // --- Channel chat. VMaNGOS channels belong to the world update (channel
 // packets have their own processing stage) and have no locks, so a bot
 // does what a client does: it sends join and chat packets through its

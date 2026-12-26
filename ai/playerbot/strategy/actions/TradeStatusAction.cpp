@@ -122,10 +122,6 @@ bool TradeStatusAction::Execute(Event& event)
 
     if (status == TRADE_STATUS_TRADE_ACCEPT || (status == TRADE_STATUS_BACK_TO_TRADE && trader->GetTradeData() && trader->GetTradeData()->IsAccepted()))
     {
-        WorldPacket p;
-        uint32 status = 0;
-        p << status;
-
         uint32 discount = sRandomBotFacade.GetTradeDiscount(bot, trader);
         if (CheckTrade())
         {
@@ -143,7 +139,7 @@ bool TradeStatusAction::Execute(Event& event)
                     takenItemIds[item->GetProto()->ItemId] += item->GetCount();
             }
 
-            bot->GetSession()->HandleAcceptTradeOpcode(p);
+            TbAcceptTrade(bot);
 
             if (bot->GetTradeData())
             {
@@ -869,10 +865,7 @@ bool TradeStatusAction::HandleEnchantOrderTrade(Event& event, Player* trader)
                         offeredList.push_back({ offered.itemId, offered.count, bot->GetItemCount(offered.itemId) });
                 SetPendingGiven(bot->GetGUIDLow(), offeredList);
             }
-            WorldPacket accept;
-            uint32 acceptStatus = TRADE_STATUS_TRADE_ACCEPT;
-            accept << acceptStatus;
-            bot->GetSession()->HandleAcceptTradeOpcode(accept);
+            TbAcceptTrade(bot);
             if (!bot->GetTrader())
             {
                 TortoiseBots::GuildOrders::NoteSupplyProgress(bot->GetGUIDLow());
@@ -1028,10 +1021,7 @@ bool TradeStatusAction::HandleEnchantOrderTrade(Event& event, Player* trader)
                 // first, so the post-accept verify reads the same item.
                 Item* parkedBefore = trader->GetTradeData()->GetItem(TRADE_SLOT_NONTRADED);
                 ObjectGuid parkedGuid = parkedBefore ? parkedBefore->GetObjectGuid() : ObjectGuid();
-                WorldPacket accept;
-                uint32 acceptStatus = TRADE_STATUS_TRADE_ACCEPT;
-                accept << acceptStatus;
-                bot->GetSession()->HandleAcceptTradeOpcode(accept);
+                TbAcceptTrade(bot);
                 if (!bot->GetTrader() && !parkedGuid.IsEmpty())
                 {
                     // The window is gone: the core applied the enchant with
@@ -1193,10 +1183,7 @@ bool TradeStatusAction::HandleDisenchantDropOffTrade(Event& event, Player* trade
         if (Item* item = trader->GetTradeData()->GetItem(static_cast<TradeSlots>(slot)))
             if (item->GetProto())
                 offered.push_back({ item->GetGUIDLow(), item->GetEntry() });
-    WorldPacket accept;
-    uint32 acceptStatus = TRADE_STATUS_TRADE_ACCEPT;
-    accept << acceptStatus;
-    bot->GetSession()->HandleAcceptTradeOpcode(accept);
+    TbAcceptTrade(bot);
     if (bot->GetTrader())
         return true;
     uint32_t senderLow = trader->GetGUIDLow();

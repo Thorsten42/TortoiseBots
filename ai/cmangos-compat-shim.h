@@ -1079,5 +1079,11 @@ inline uint32 TbContentPhase() { return sWorld.GetContentPhase(); }
 #define TB_IS_CONDITION_SATISFIED sObjectMgr.IsConditionSatisfied
 inline bool TbAreaTriggerHasScript(uint32 triggerId) { return sScriptMgr.GetAreaTriggerScriptId(triggerId) != 0; }
 inline ObjectGuid TbDividerGuid(Player const* player) { return player->GetDividerGuid(); }
+inline void TbAcceptTrade(Player* bot)
+{
+    WorldPacket accept;
+    accept << uint32(TRADE_STATUS_TRADE_ACCEPT); // the core does not read it
+    bot->GetSession()->HandleAcceptTradeOpcode(accept);
+}
 inline void TbClearDivider(Player* player) { player->SetDividerGuid(ObjectGuid()); }
 #endif
