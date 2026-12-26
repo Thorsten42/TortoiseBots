@@ -1079,6 +1079,7 @@ inline uint32 TbContentPhase() { return sWorld.GetContentPhase(); }
 #define TB_IS_CONDITION_SATISFIED sObjectMgr.IsConditionSatisfied
 inline bool TbAreaTriggerHasScript(uint32 triggerId) { return sScriptMgr.GetAreaTriggerScriptId(triggerId) != 0; }
 inline ObjectGuid TbDividerGuid(Player const* player) { return player->GetDividerGuid(); }
+inline bool TbInTalkReach(Player const* bot, WorldObject const* npc) { return bot->IsWithinDistInMap(npc, INTERACTION_DISTANCE); }
 inline void TbAcceptTrade(Player* bot)
 {
     WorldPacket accept;

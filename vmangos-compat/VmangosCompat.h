@@ -147,6 +147,14 @@ private:
 };
 #include "VmangosSessionHandlers.h"
 
+// --- Talking distance. VMaNGOS measures it as the client does, from centre to
+// centre. INTERACTION_DISTANCE goes from edge to edge and reaches farther: a bot
+// that trusts it stands still where the NPC does not answer yet.
+inline bool TbInTalkReach(Player const* bot, WorldObject const* npc)
+{
+    return npc->IsWithinDistInMap(bot, TALK_DISTANCE, true, SizeFactor::None);
+}
+
 // --- Accepting a trade. The accept names the state of the partner's offer it
 // was given for, and VMaNGOS turns an accept for an older offer down. The bots
 // decide on the live TradeData, so theirs is always for the current offer.
