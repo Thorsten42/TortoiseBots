@@ -1,5 +1,6 @@
 #include "RandomBotService.h"
 #include "BotActivityLease.h"
+#include "BattlegroundQueueService.h"
 #include "BotManager.h"
 #include "GuildOrderPoolPolicy.h"
 #include "GuildOrderStore.h"
@@ -71,6 +72,14 @@ namespace
 // legitimately carry.
 uint32_t const LADDER_BUSY_RETRY_MS = 60000;
 uint32_t const LADDER_QUICK_LOGOUT_HOLD_MS = 3600000;
+
+// Battleground bots on demand: one pass a second logs in up to two, so a new
+// character's one-time spell and gear pass never piles up in one world tick;
+// a bot no battleground has had for a minute logs out again.
+uint32_t const BG_ON_DEMAND_PASS_MS = 1000;
+uint32_t const BG_ON_DEMAND_LOGINS_PER_PASS = 2;
+uint32_t const BG_ON_DEMAND_LINGER_MS = 60000;
+uint32_t const BG_DESERTER_SPELL = 26013;
 
 std::string GenerateRandomPassword()
 {
@@ -782,7 +791,7 @@ bool RandomBotService::TryAutoCreate(LineageRequest const* lineage)
     // Handles bounds via Desired at Initialize and deficit via size check below;
     // non-auto path still uses TargetCount() snapshot in Initialize.
     uint32 desired = m_targetCount;
-    if (!desired)
+    if (!desired && !(lineage && lineage->bgOnDemand))
         return false;
     if (!lineage && m_candidates.size() >= desired)
         return false;
@@ -824,7 +833,7 @@ bool RandomBotService::TryAutoCreate(LineageRequest const* lineage)
     {
         std::vector<std::pair<uint8_t,uint8_t>> wanted;
         for (auto const& pr : validAll)
-            if (pr.second == lineage->cls && uint32_t(Player::TeamForRace(pr.first)) == lineage->team)
+            if ((!lineage->cls || pr.second == lineage->cls) && uint32_t(Player::TeamForRace(pr.first)) == lineage->team)
                 wanted.push_back(pr);
         if (wanted.empty())
             return false;
@@ -1546,7 +1555,8 @@ void RandomBotService::MaintainOnlinePool()
 
     uint32 online = 0;
     for (Candidate const& candidate : m_candidates)
-        if (BotManager::Instance().IsRandomBot(candidate.characterGuid))
+        if (BotManager::Instance().IsRandomBot(candidate.characterGuid) &&
+            !m_bgBots.count(candidate.characterGuid.GetCounter()))
             ++online;
 
     // Issue #872: each active alt-bot holds one pool slot.
@@ -1735,6 +1745,148 @@ void RandomBotService::MaintainOnlinePool()
         }
         else
             BotActivityLeaseManager::Instance().Release(guidLow, BotActivity::Grinding);
+    }
+}
+
+// ---- Battleground bots on demand -------------------------------------------
+uint32_t RandomBotService::GetBgBotLevel(uint32_t guidLow) const
+{
+    auto it = m_bgBots.find(guidLow);
+    return it != m_bgBots.end() ? it->second.level : 0;
+}
+
+bool RandomBotService::LoginBgBot(BgBotDemand const& demand)
+{
+    // A character of an earlier battleground first, from a random start so the
+    // same ones do not play every match.
+    size_t const count = m_candidates.size();
+    size_t const start = count ? urand(0, uint32(count - 1)) : 0;
+    size_t picked = count;
+    for (size_t n = 0; n < count; ++n)
+    {
+        size_t const i = (start + n) % count;
+        Candidate const& candidate = m_candidates[i];
+        if (candidate.team != demand.team || candidate.level < demand.minLevel || candidate.level > demand.maxLevel)
+            continue;
+        if (BotManager::Instance().IsBot(candidate.characterGuid) || sObjectAccessor.FindPlayer(candidate.characterGuid))
+            continue;
+        if (BotSessionAdapter::GetHeadlessSessionState(candidate.characterGuid) != HeadlessSessionState::NotFound)
+            continue;
+        if (!BotActivityLeaseManager::Instance().TryAcquire(candidate.characterGuid.GetCounter(), BotActivity::Grinding, 0))
+            continue;
+        picked = i;
+        break;
+    }
+
+    if (picked == count)
+    {
+        LineageRequest request;
+        request.team = demand.team;
+        request.bgOnDemand = true;
+        if (!TryAutoCreate(&request))
+            return false;
+        picked = m_candidates.size() - 1;
+        m_candidates[picked].level = uint8_t(urand(demand.minLevel, demand.maxLevel));
+        BotActivityLeaseManager::Instance().TryAcquire(m_candidates[picked].characterGuid.GetCounter(), BotActivity::Grinding, 0);
+    }
+
+    Candidate const& candidate = m_candidates[picked];
+    uint32_t const guidLow = candidate.characterGuid.GetCounter();
+
+    // Known before the login, which asks for the level.
+    m_bgBots[guidLow] = BgBot{ candidate.team, candidate.level, 0, 0 };
+    if (!BotManager::Instance().AddRandomBot(candidate.accountId, candidate.characterGuid))
+    {
+        m_bgBots.erase(guidLow);
+        BotActivityLeaseManager::Instance().Release(guidLow, BotActivity::Grinding);
+        return false;
+    }
+    TB_LOG_DETAIL("TortoiseBots: battleground bot %s (level %u) logs in on demand",
+        candidate.characterGuid.GetString().c_str(), uint32(candidate.level));
+    return true;
+}
+
+void RandomBotService::UpdateBgBots(uint32_t diff)
+{
+    if (!sPlayerbotAIConfig.randomBotBgOnDemand || sWorld.IsShutdowning())
+        return;
+    m_bgElapsedMs += diff;
+    if (m_bgElapsedMs < BG_ON_DEMAND_PASS_MS)
+        return;
+    uint32_t const elapsed = m_bgElapsedMs;
+    m_bgElapsedMs = 0;
+    if (m_bgDemand.empty() && m_bgBots.empty())
+        return;
+
+    // Bots on their way per demand entry: not in a queue or a match yet.
+    std::vector<uint32_t> coming(m_bgDemand.size(), 0);
+    for (auto it = m_bgBots.begin(); it != m_bgBots.end(); )
+    {
+        BgBot& bot = it->second;
+        ObjectGuid const guid(HIGHGUID_PLAYER, it->first);
+        if (!BotManager::Instance().IsRandomBot(guid))
+        {
+            it = m_bgBots.erase(it);
+            continue;
+        }
+
+        Player* player = sObjectAccessor.FindPlayer(guid);
+        bool const busy = player && (player->InBattleGround() || player->InBattleGroundQueue());
+        bool wanted = false;
+        for (size_t i = 0; i < m_bgDemand.size(); ++i)
+        {
+            BgBotDemand const& demand = m_bgDemand[i];
+            if (demand.team != bot.team || bot.level < demand.minLevel || bot.level > demand.maxLevel)
+                continue;
+            wanted = true;
+            if (!busy)
+                ++coming[i];
+        }
+
+        // Leaving with the last player must not bar the bot from his next match.
+        if (player && !player->InBattleGround() && player->HasAura(BG_DESERTER_SPELL))
+            player->RemoveAurasDueToSpell(BG_DESERTER_SPELL);
+
+        PlayerbotAI* ai = player ? PlayerbotAIStorage::Instance().GetAI(player) : nullptr;
+        bool const kept = HireLifecycle::Instance().IsHired(guid) ||
+            ClaimLifecycle::Instance().IsClaimed(it->first) || (ai && ai->HasRealPlayerMaster());
+        bot.idleMs = busy || kept ? 0 : bot.idleMs + elapsed;
+        bot.unwantedMs = wanted || kept ? 0 : bot.unwantedMs + elapsed;
+        if (bot.idleMs < BG_ON_DEMAND_LINGER_MS && bot.unwantedMs < BG_ON_DEMAND_LINGER_MS)
+        {
+            ++it;
+            continue;
+        }
+
+        BattlegroundQueueService::Instance().OnLeaseEvicted(it->first);
+        ForgetDeliberateLogout(guid);
+        BotManager::Instance().RemoveBot(guid, true);
+        // The queue service no longer owns the entry, so its lease ends here.
+        BotActivityLeaseManager::Instance().Release(it->first, BotActivity::BgQueued);
+        BotActivityLeaseManager::Instance().Release(it->first, BotActivity::Grinding);
+        TB_LOG_DETAIL("TortoiseBots: battleground bot %s logs out, no battleground needs it", guid.GetString().c_str());
+        it = m_bgBots.erase(it);
+    }
+
+    // The side that is short of more bots first, so both sides grow together.
+    uint32_t logins = 0;
+    while (logins < BG_ON_DEMAND_LOGINS_PER_PASS && m_bgBots.size() < sPlayerbotAIConfig.randomBotBgOnDemandMax)
+    {
+        size_t best = m_bgDemand.size();
+        uint32_t bestShort = 0;
+        for (size_t i = 0; i < m_bgDemand.size(); ++i)
+        {
+            uint32_t const missing = m_bgDemand[i].need > coming[i] ? m_bgDemand[i].need - coming[i] : 0;
+            if (missing > bestShort)
+            {
+                best = i;
+                bestShort = missing;
+            }
+        }
+        if (best == m_bgDemand.size() || !LoginBgBot(m_bgDemand[best]))
+            break;
+        ++coming[best];
+        ++logins;
     }
 }
 
@@ -1927,6 +2079,8 @@ void RandomBotService::Update(uint32_t diff)
     DrivePoolReset(diff);
     if (!IsPoolAvailable())
         return;
+
+    UpdateBgBots(diff);
 
     uint32_t cadence = std::max<uint32_t>(1000, sPlayerbotAIConfig.randomBotUpdateInterval);
     m_serviceElapsedMs += diff;

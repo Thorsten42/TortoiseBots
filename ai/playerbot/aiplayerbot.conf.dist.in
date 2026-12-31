@@ -1188,6 +1188,15 @@ AiPlayerbot.AhBot.RespectContentPhase = 1
 #AiPlayerbot.RandomBotBgAutonomousMaxInstances = 1
 # Note: the seeder runs inside the backfill tick, so it also requires
 # AiPlayerbot.RandomBotBgEnabled = 1 (Autonomous=1 + BgEnabled=0 seeds nothing).
+# Battleground bots on demand (default 0 = off), for a server without random
+# bots in the world (Min/MaxRandomBots = 0). While a real player waits in or
+# plays a battleground, bots of that level range log in for it, up to
+# RandomBotBgOnDemandMax at once, and log out a minute after it no longer needs
+# them. Missing characters are created once, with spells and gear for a random
+# level of the range, and stay offline for the next battleground. Requires
+# AiPlayerbot.RandomBotBgEnabled = 1.
+#AiPlayerbot.RandomBotBgOnDemand = 0
+#AiPlayerbot.RandomBotBgOnDemandMax = 80
 # Warsong Gulch team roles (default 0 = off). 0 keeps the current tactics:
 # bots guard/escort their own carrier or chase the enemy one, go for the
 # enemy flag only when no real player is on their team, and otherwise

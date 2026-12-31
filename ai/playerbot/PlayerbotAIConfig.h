@@ -1456,6 +1456,10 @@ public:
     // populated bracket, capped at one concurrent instance (average PC).
     bool randomBotBgAutonomous = true;
     uint32 randomBotBgAutonomousMaxInstances = 1;
+    // Bots log in for a waiting player's battleground only and log out after
+    // it (RandomBotService::UpdateBgBots); works with an empty online pool.
+    bool randomBotBgOnDemand = false;
+    uint32 randomBotBgOnDemandMax = 80;
     // WSG team roles (off by default): defenders hold the own flag room,
     // attackers go for the enemy flag, the rest hold mid/escort - also with
     // a human on the team. Off keeps the 2026-07-27 mid-field patrol.

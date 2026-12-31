@@ -29,6 +29,8 @@ For general matchmaking behavior, dungeon portal pathing, and battleground mecha
 | [`AiPlayerbot.RandomBotBgQueueInterval`](#aiplayerbotrandombotbgqueueinterval) | `30000` | Milliseconds between autonomous battleground seeder queue evaluation passes. |
 | [`AiPlayerbot.RandomBotBgMaxQueuePerInterval`](#aiplayerbotrandombotbgmaxqueueperinterval) | `1` | Number of bots queued into autonomous battlegrounds per seeder check. |
 | [`AiPlayerbot.RandomBotBgSpareSlots`](#aiplayerbotrandombotbgspareslots) | `1` | Slots per side kept free of bots for real players; extra players make bots leave. |
+| [`AiPlayerbot.RandomBotBgOnDemand`](#aiplayerbotrandombotbgondemand) | `0` | Bots log in only for a waiting player's battleground and log out after it. |
+| [`AiPlayerbot.RandomBotBgOnDemandMax`](#aiplayerbotrandombotbgondemandmax) | `80` | Most battleground bots online on demand at once. |
 | [`AiPlayerbot.WsgFlagRoles`](#aiplayerbotwsgflagroles) | `0` | Opt-in: split each Warsong Gulch team into attackers, defenders and midfielders. |
 
 ## Settings
@@ -155,6 +157,21 @@ How many bots the autonomous seeder queues per check into a forming bot-only mat
 Human-demand backfill always uses a fixed pace (10 bots per 5-second check, 5 per side); this knob only switches it off: setting it to `0` disables both autonomous seeding and human-demand backfill.
 
 </details>
+
+### `AiPlayerbot.RandomBotBgOnDemand`
+Fills battlegrounds on a server that has no random bots in the world.
+**Default:** `0` · **Values:** `0` off, `1` on · **Restart:** needed
+
+<details>
+<summary>How it works in detail</summary>
+
+Works with `MinRandomBots` and `MaxRandomBots` at `0` and needs `RandomBotBgEnabled = 1`. While a real player waits in or plays a battleground, bots of that level range log in on both sides, queue at once, and log out a minute after the battleground no longer needs them. Characters that are missing are created once, with spells and gear for a random level of the range; they stay offline and play the next battleground of that range.
+
+</details>
+
+### `AiPlayerbot.RandomBotBgOnDemandMax`
+Maximum number of battleground bots online on demand at the same time.
+**Default:** `80` · **Values:** integer count (0 logs none in) · **Restart:** needed
 
 ### `AiPlayerbot.RandomBotBgSpareSlots`
 Slots per side kept free of bots for real players.

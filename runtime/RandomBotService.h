@@ -41,6 +41,23 @@ public:
     // false, so nothing races the deletion.
     bool IsPoolAvailable() const;
 
+    // Battleground bots on demand (AiPlayerbot.RandomBotBgOnDemand): the
+    // queue service reports, per side and level range, how many bots it is
+    // still short of while a real player waits in or plays a battleground.
+    // Bots log in for that only, whatever Min/MaxRandomBots say, and log out
+    // again when no battleground has had them for a while.
+    struct BgBotDemand
+    {
+        uint32_t team = 0;      // Team enum, ALLIANCE / HORDE
+        uint32_t minLevel = 0;
+        uint32_t maxLevel = 0;
+        uint32_t need = 0;
+    };
+    // The whole demand of the current check; empty when no player wants one.
+    void SetBgDemand(std::vector<BgBotDemand> demand) { m_bgDemand = std::move(demand); }
+    // Level a bot created on demand starts with; 0 for every other bot.
+    uint32_t GetBgBotLevel(uint32_t guidLow) const;
+
     // Pool health for the dashboard, refreshed once a minute: every pool
     // character per level band (not only the online ones), the lineages and
     // the distance to the safety ceiling.
@@ -75,10 +92,20 @@ private:
         int64_t lastSeen = 0;   // logout_time at load, then the last pass it was online
     };
     // A lineage alt to create instead of a deficit character: this faction and class only.
+    // A battleground bot on demand asks for the faction only (class 0) and may
+    // exceed the online target.
     struct LineageRequest
     {
         uint32_t team = 0;
         uint8_t cls = 0;
+        bool bgOnDemand = false;
+    };
+    struct BgBot
+    {
+        uint32_t team = 0;
+        uint32_t level = 0;
+        uint32_t idleMs = 0;     // in no battleground and in no queue
+        uint32_t unwantedMs = 0; // no player wants its level range any more
     };
 
     RandomBotService() = default;
@@ -125,10 +152,15 @@ private:
     // Returns TEAM_NONE if empty/unknown, otherwise HORDE/ALLIANCE (67/469). Sets isMixed
     // when cached candidates contain both factions (must be excluded).
     uint32_t GetAccountAllowedTeam(uint32_t accountId, bool& isMixed) const;
+    void UpdateBgBots(uint32_t diff);
+    bool LoginBgBot(BgBotDemand const& demand);
     void ResolvePinnedBots();
     bool IsPinnedGuid(uint32 guidLow) const { return m_pinnedGuids.find(guidLow) != m_pinnedGuids.end(); }
 
     std::vector<Candidate> m_candidates;
+    std::vector<BgBotDemand> m_bgDemand;
+    std::unordered_map<uint32_t, BgBot> m_bgBots;
+    uint32_t m_bgElapsedMs = 0;
     PoolHealth m_poolHealth;
     uint32_t m_lineageElapsedMs = 0;
     uint32_t m_lineagePasses = 0;

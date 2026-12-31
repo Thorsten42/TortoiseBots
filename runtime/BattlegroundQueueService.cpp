@@ -301,6 +301,38 @@ std::vector<HumanBgDemand> GetHumanBgDemands()
     return demands;
 }
 
+// Tell the pool what is still missing, so bots log in for this battleground
+// only (AiPlayerbot.RandomBotBgOnDemand).
+void ReportOnDemandNeed(std::vector<HumanBgDemand> const& demands)
+{
+    if (!sPlayerbotAIConfig.randomBotBgOnDemand)
+        return;
+
+    std::vector<RandomBotService::BgBotDemand> wanted;
+    uint32 const maxPlayerLevel = sWorld.getConfig(CONFIG_UINT32_MAX_PLAYER_LEVEL);
+    for (HumanBgDemand const& demand : demands)
+    {
+        // Same floor as IsEligible.
+        uint32 minLevel = std::max<uint32>(10, ::Player::GetMinLevelForBattleGroundBracketId(demand.bracket, demand.bgType));
+        uint32 maxLevel = std::min<uint32>(maxPlayerLevel,
+            ::Player::GetMaxLevelForBattleGroundBracketId(demand.bracket, demand.bgType) - 1);
+        if (demand.bgType == BATTLEGROUND_BR)
+            minLevel = maxPlayerLevel;
+        if (minLevel > maxLevel)
+            continue;
+        for (int side = 0; side < 2; ++side)
+        {
+            RandomBotService::BgBotDemand entry;
+            entry.team = side ? HORDE : ALLIANCE;
+            entry.minLevel = minLevel;
+            entry.maxLevel = maxLevel;
+            entry.need = demand.need[side];
+            wanted.push_back(entry);
+        }
+    }
+    RandomBotService::Instance().SetBgDemand(std::move(wanted));
+}
+
 // Pull bots out of running matches when more real players are waiting than
 // the spare slots can take. The core's leave path refuses in combat, so this
 // calls the generic Player::LeaveBattleground directly, the same transition
@@ -879,6 +911,7 @@ void BattlegroundQueueService::Update(uint32_t diff)
     std::vector<HumanBgDemand> demands = GetHumanBgDemands();
     if (demands.empty())
     {
+        ReportOnDemandNeed(demands);
         // No human demand: autonomous bot-only WSG seeding (default on,
         // opt out with AiPlayerbot.RandomBotBgAutonomous = 0) runs on the
         // configured cadence/budget instead of idling.
@@ -897,7 +930,10 @@ void BattlegroundQueueService::Update(uint32_t diff)
             anyEvict = true;
     }
     if (!anyNeed && !anyEvict)
+    {
+        ReportOnDemandNeed(demands);
         return;
+    }
 
     // In-memory live Headless/random candidate selection: no DB or world scan.
     std::vector<Player*> candidates;
@@ -949,6 +985,9 @@ void BattlegroundQueueService::Update(uint32_t diff)
             }
         }
     }
+
+    // What the bots already online could not fill.
+    ReportOnDemandNeed(demands);
 
     // Real players beat bots: leave a running match when the spare slots are
     // gone. The core invites the waiting human into the freed slot.

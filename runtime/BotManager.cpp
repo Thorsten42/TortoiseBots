@@ -1,6 +1,7 @@
 #include "../ai/playerbot/GroupMembers.h"
 #include "runtime/CoreSqlColumns.h"
 #include "BotManager.h"
+#include "RandomBotService.h"
 #include "AbandonedInstancePolicy.h"
 #include "BotActivityLease.h"
 #include "BotGuidKey.h"
@@ -1426,8 +1427,10 @@ void BotManager::OnPlayerLogin(::Player* player)
     if (record.random && !hired && !lineageAlt &&
         TortoiseBots::NeedsInitialGearSeeding(player->GetTotalPlayedTime(), sRandomBotFacade.GetValue(player->GetGUIDLow(), "levelSeeded")))
     {
-        uint32 seedLevel = urand(sPlayerbotAIConfig.randomBotStartLevelMin,
-            std::max(sPlayerbotAIConfig.randomBotStartLevelMin, sPlayerbotAIConfig.randomBotStartLevelMax));
+        uint32 seedLevel = RandomBotService::Instance().GetBgBotLevel(player->GetGUIDLow());
+        if (!seedLevel)
+            seedLevel = urand(sPlayerbotAIConfig.randomBotStartLevelMin,
+                std::max(sPlayerbotAIConfig.randomBotStartLevelMin, sPlayerbotAIConfig.randomBotStartLevelMax));
         if (player->GetLevel() < seedLevel)
         {
             player->GiveLevel(seedLevel);
@@ -1551,7 +1554,9 @@ void BotManager::OnPlayerLogin(::Player* player)
 
     // One-shot random scatter on headless login only; fail-closed, no DB mutation, no homebind.
     // Must run AFTER gear seeding and skills so the bot is fully initialized before any map transfer.
-    TryRandomTeleport(player, record);
+    // A battleground bot on demand stays where it is until its match starts.
+    if (!RandomBotService::Instance().GetBgBotLevel(player->GetGUIDLow()))
+        TryRandomTeleport(player, record);
 
     // Pool bots opt into PvP everywhere: the /pvp preference survives the
     // server's PvP flag timer, a plain SetPvP does not. Re-applied on every

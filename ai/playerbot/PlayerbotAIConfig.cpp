@@ -1224,6 +1224,9 @@ bool PlayerbotAIConfig::Initialize()
     randomBotBgSpareSlots = spareSlots > 0 ? uint32(spareSlots) : 0;
     randomBotBgAutonomous = config.GetBoolDefault("AiPlayerbot.RandomBotBgAutonomous", true);
     randomBotBgAutonomousMaxInstances = config.GetIntDefault("AiPlayerbot.RandomBotBgAutonomousMaxInstances", 1);
+    randomBotBgOnDemand = config.GetBoolDefault("AiPlayerbot.RandomBotBgOnDemand", false);
+    int const bgOnDemandMax = config.GetIntDefault("AiPlayerbot.RandomBotBgOnDemandMax", 80);
+    randomBotBgOnDemandMax = bgOnDemandMax > 0 ? uint32(bgOnDemandMax) : 0;
     wsgFlagRoles = config.GetBoolDefault("AiPlayerbot.WsgFlagRoles", false);
 
     sLog.outString("Loading Race/Class probabilities");
