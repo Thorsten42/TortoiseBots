@@ -391,28 +391,12 @@ bool CheckMountStateAction::CanMountInBg() const
     //Do not mount with or near flag.
     if (bot->GetBattleGroundTypeId() == BattleGroundTypeId::BATTLEGROUND_WS)
     {
-        BattleGroundWS* bg = (BattleGroundWS*)ai->GetBot()->GetBattleGround();
-
         if (bot->HasAura(23333) || bot->HasAura(23335))
-        {
-            return false;
-        }
-        //check near A Flag
-        uint32 lowguid = 90000;
-        uint32 id = 179830;
-        if (!bg)
-            return false;
-        GameObject* AllianceflagStand = bg->GetBgMap()->GetGameObject(ObjectGuid(HIGHGUID_GAMEOBJECT, id, lowguid));
-
-        if (bot->IsWithinDistInMap(AllianceflagStand, 3.0f))
             return false;
 
-        //check near H Flag
-        lowguid = 90001;
-        id = 179831;
-        GameObject* HordeflagStand = bg->GetBgMap()->GetGameObject(ObjectGuid(HIGHGUID_GAMEOBJECT, id, lowguid));
-
-        if (bot->IsWithinDistInMap(HordeflagStand, 3.0f))
+        // By entry: the stands' spawn guids differ between world databases, and
+        // a stand is not on the map while its flag is away.
+        if (bot->FindNearestGameObject(179830, 3.0f) || bot->FindNearestGameObject(179831, 3.0f))
             return false;
     }
     return true;
