@@ -1644,10 +1644,14 @@ void AiFactory::AddDefaultNonCombatStrategies(Player* player, PlayerbotAI* const
 
         // Every battleground gets the base tactics (start gate, objective,
         // banner capture, leave): the vanilla WSG/AV/AB with their own map
-        // strategy below, Turtle's Sunnyglade Valley and Blood Ring through
+        // strategy below, Turtle's Sunnyglade Valley, Blood Ring and Thorn Gorge through
         // the generic BGTactics cases. Without "battleground" PlayerbotAI
         // also resets the strategies every tick while inside.
-        if (bgType <= BATTLEGROUND_AB || bgType == BATTLEGROUND_SV || bgType == BATTLEGROUND_BR)
+        if (bgType <= BATTLEGROUND_AB || bgType == BATTLEGROUND_SV || bgType == BATTLEGROUND_BR
+#ifdef MAP_THORN_GORGE
+            || bgType == BATTLEGROUND_TG
+#endif
+            )
         {
             nonCombatEngine->addStrategy("battleground");
 

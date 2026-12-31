@@ -239,7 +239,7 @@ Unit* EnemyPlayerValue::Calculate()
             {
                 // Prioritize an enemy player if it has a battleground flag
                 if ((bot->GetTeam() == HORDE && target->HasAura(23333)) ||
-                    (bot->GetTeam() == ALLIANCE && target->HasAura(23335)))
+                    (bot->GetTeam() == ALLIANCE && target->HasAura(23335)) || target->HasAura(59005))
                 {
                     bestEnemyPlayer = target;
                     break;

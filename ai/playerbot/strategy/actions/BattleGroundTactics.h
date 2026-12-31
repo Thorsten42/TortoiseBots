@@ -46,7 +46,7 @@ public:
             return "This action handles the bot's tactical movement in battlegrounds.\n"
                    "It includes pathfinding for objectives, flag handling, and strategic positioning.\n"
                    "Supports the Vanilla WSG, AB, and AV battlegrounds with specialized waypoints,\n"
-                   "plus Turtle's Sunnyglade Valley (node capture, general push) and Blood Ring (seek the nearest enemy).";
+                   "plus Turtle's Sunnyglade Valley (node capture, general push) and Blood Ring (seek the nearest enemy) and Thorn Gorge (bases and flag).";
         }
         virtual std::vector<std::string> GetUsedActions() { return {}; }
         virtual std::vector<std::string> GetUsedValues() { return {}; }
@@ -60,6 +60,10 @@ private:
     bool selectObjective(bool reset = false);
     uint32 wsgFlagRole(BattleGround* bg);
     bool selectWsgFlagRoleObjective(BattleGround* bg, float& x, float& y, float& z);
+#ifdef MAP_THORN_GORGE
+    bool selectThornGorgeObjective(BattleGround* bg, float& x, float& y, float& z);
+    bool checkFlagThornGorge();
+#endif
     bool moveToObjective();
     bool selectObjectiveWp(std::vector<BattleBotPath*> const& vPaths);
     bool moveToObjectiveWp(BattleBotPath* const& currentPath, uint32 currentPoint, bool reverse = false);

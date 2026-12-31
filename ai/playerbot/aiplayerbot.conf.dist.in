@@ -1150,8 +1150,9 @@ AiPlayerbot.AhBot.MaxListingsPerTick = 10
 # Hide items whose raids, events, recipes, or reagents are not yet open in the realm's content phase.
 # Default 1 (hide phase-locked items); 0 = list all obtainable items regardless of content phase.
 AiPlayerbot.AhBot.RespectContentPhase = 1
-# Demand-aware WSG/AB/AV/SV/BR queue participation for live Headless RNDBOTs.
-# Default on. SV = Sunnyglade Valley, BR = Blood Ring arena (max-level bots only).
+# Demand-aware WSG/AB/AV/SV/BR/TG queue participation for live Headless RNDBOTs.
+# Default on. SV = Sunnyglade Valley, BR = Blood Ring arena (max-level bots only),
+# TG = Thorn Gorge.
 # Uses the native BattleGroundJoinAction/WorldSession handler path and the
 # copy-only BattleGroundMgr queued-participant snapshot from core #416. No
 # human waiting in, or playing, a queue means no bot queueing; otherwise bots

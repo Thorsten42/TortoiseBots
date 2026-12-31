@@ -88,8 +88,8 @@ int BgSideIndex(Team team)
 }
 
 // Battlegrounds the service fills: the three vanilla ones plus Turtle's own
-// Sunnyglade Valley (type 5, map 27) and the Blood Ring 3v3 arena (type 4,
-// map 26), see the core's SharedDefines.h / battleground_template.
+// Sunnyglade Valley (type 5, map 27), the Blood Ring 3v3 arena (type 4,
+// map 26) and, on cores that have it, Thorn Gorge (map 821), see the core's SharedDefines.h / battleground_template.
 bool IsServiceBgType(BattleGroundTypeId bgType)
 {
     switch (bgType)
@@ -99,6 +99,9 @@ bool IsServiceBgType(BattleGroundTypeId bgType)
         case BATTLEGROUND_AV:
         case BATTLEGROUND_SV:
         case BATTLEGROUND_BR:
+#ifdef MAP_THORN_GORGE
+        case BATTLEGROUND_TG:
+#endif
             return true;
         default:
             return false;
@@ -380,7 +383,11 @@ void EvictBotsForHumanDemand(HumanBgDemand const& demand)
             demand.bgType == BATTLEGROUND_AV ? "AV" :
             demand.bgType == BATTLEGROUND_WS ? "WSG" :
             demand.bgType == BATTLEGROUND_AB ? "AB" :
-            demand.bgType == BATTLEGROUND_SV ? "SV" : "BG",
+            demand.bgType == BATTLEGROUND_SV ? "SV" :
+#ifdef MAP_THORN_GORGE
+            demand.bgType == BATTLEGROUND_TG ? "TG" :
+#endif
+            "BG",
             uint32(demand.bracket));
 }
 }
@@ -714,6 +721,9 @@ bool BattlegroundQueueService::TryQueue(::Player* bot, uint32 queueTypeValue)
     else if (bgType == BATTLEGROUND_AV) name = "AV";
     else if (bgType == BATTLEGROUND_SV) name = "SV";
     else if (bgType == BATTLEGROUND_BR) name = "BR";
+#ifdef MAP_THORN_GORGE
+    else if (bgType == BATTLEGROUND_TG) name = "TG";
+#endif
 
     // Verify native queue ownership: core silently drops AV joinAsGroup and
     // other invalid joins; never report success if not actually queued.

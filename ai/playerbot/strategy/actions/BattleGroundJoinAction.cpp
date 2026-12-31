@@ -21,6 +21,9 @@ const char* BattlegroundName(BattleGroundTypeId type)
         case BATTLEGROUND_AB: return "AB";
         case BATTLEGROUND_SV: return "SV";
         case BATTLEGROUND_BR: return "BR";
+#ifdef MAP_THORN_GORGE
+        case BATTLEGROUND_TG: return "TG";
+#endif
         default: return "BG";
     }
 }

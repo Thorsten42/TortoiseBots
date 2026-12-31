@@ -17,7 +17,7 @@
 bool DpsAssistAction::isUseful()
 {
     // if carry flag, do not start fight
-    if (bot->HasAura(23333) || bot->HasAura(23335))
+    if (bot->HasAura(23333) || bot->HasAura(23335) || bot->HasAura(59005))
         return false;
 
     return true;
@@ -392,7 +392,7 @@ bool AttackEnemyPlayerAction::isUseful()
 {
     // A flag carrier runs the flag home instead of starting fights (mod-playerbots
     // 79bd428 refuses this order to a carrier too).
-    if (bot->HasAura(23333) || bot->HasAura(23335))
+    if (bot->HasAura(23333) || bot->HasAura(23335) || bot->HasAura(59005))
         return false;
 
     if (sPlayerbotAIConfig.IsInPvpProhibitedZone(sServerFacade.GetAreaId(bot)))

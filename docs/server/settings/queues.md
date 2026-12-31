@@ -86,7 +86,7 @@ Enables automatic bot matchmaking for battleground PvP queues when players queue
 <details>
 <summary>How it works in detail</summary>
 
-Monitors PvP queues for Warsong Gulch (WSG), Arathi Basin (AB), Alterac Valley (AV), Sunnyglade Valley (SV) and the Blood Ring arena (BR); SV and BR are queued only for their own maps, and BR takes max-level bots only. When real human players queue, random bots of the matching level bracket queue on both factions and fill each side to the team size minus the [spare slots](#aiplayerbotrandombotbgspareslots) (39 bots a side in AV by default). A running match keeps filling after launch; when more players queue than the spare slots can take, a bot leaves that match to free a slot.
+Monitors PvP queues for Warsong Gulch (WSG), Arathi Basin (AB), Alterac Valley (AV), Sunnyglade Valley (SV), the Blood Ring arena (BR) and, on cores that have it, Thorn Gorge (TG); SV and BR are queued only for their own maps, and BR takes max-level bots only. When real human players queue, random bots of the matching level bracket queue on both factions and fill each side to the team size minus the [spare slots](#aiplayerbotrandombotbgspareslots) (39 bots a side in AV by default). A running match keeps filling after launch; when more players queue than the spare slots can take, a bot leaves that match to free a slot.
 
 This launches battleground matches within seconds even on low-population private servers, then fills them up. When a match concludes, bots leave rather than waiting for instance shutdown timers.
 
@@ -165,6 +165,6 @@ Slots per side kept free of bots for real players.
 
 With the default of `1`, bots fill each side to 39 in Alterac Valley and 9 in Warsong Gulch. Players fill the spare slots without pushing bots out; each player beyond the reserve makes one bot leave the running match so nobody waits behind a bot. The reserve is capped at team size minus the match minimum, so a single player can always reach the minimum and start a match on a small map such as Blood Ring.
 
-This applies to every service battleground (WSG, AB, AV, Sunnyglade Valley and Blood Ring). Setting it to `0` fills each side with bots up to the team size.
+This applies to every service battleground (WSG, AB, AV, Sunnyglade Valley, Blood Ring and Thorn Gorge). Setting it to `0` fills each side with bots up to the team size.
 
 </details>

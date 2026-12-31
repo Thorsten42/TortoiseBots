@@ -6,6 +6,9 @@
 #include "Battlegrounds/BattleGround.h"
 #include "Battlegrounds/BattleGroundMgr.h"
 #include "Battlegrounds/BattleGroundSV.h"
+#ifdef MAP_THORN_GORGE
+#include "Battlegrounds/BattleGroundTG.h"
+#endif
 #include "BattleGroundTactics.h"
 #include "float.h"
 
@@ -2126,6 +2129,13 @@ bool BGTactics::isUseful()
     return ai::BgForceResetUseful(bot->InBattleGround(), bot->IsInCombat(), anchor, time(0));
 }
 
+// Whether the bot carries a battleground flag: Warsong Gulch's or, on cores
+// that have it, Thorn Gorge's.
+static bool CarriesBgFlag(Player* bot)
+{
+    return bot->HasAura(BG_WS_SPELL_WARSONG_FLAG) || bot->HasAura(BG_WS_SPELL_SILVERWING_FLAG) || bot->HasAura(59005);
+}
+
 bool BGTactics::Execute(Event& event)
 {
     BattleGround *bg = bot->GetBattleGround();
@@ -2222,7 +2232,7 @@ bool BGTactics::Execute(Event& event)
         if (useBuff())
             return true;
 
-        if (sServerFacade.IsInCombat(bot) && !(bot->HasAura(BG_WS_SPELL_WARSONG_FLAG) || bot->HasAura(BG_WS_SPELL_SILVERWING_FLAG)))
+        if (sServerFacade.IsInCombat(bot) && !CarriesBgFlag(bot))
         {
             //bot->GetMotionMaster()->MovementExpired();
             return false;
@@ -2237,7 +2247,7 @@ bool BGTactics::Execute(Event& event)
             return true;
 
         // bot with flag should only move to objective
-        if (bot->HasAura(BG_WS_SPELL_WARSONG_FLAG) || bot->HasAura(BG_WS_SPELL_SILVERWING_FLAG))
+        if (CarriesBgFlag(bot))
             return false;
 
         if (startNewPathBegin(*vPaths))
@@ -2255,6 +2265,9 @@ bool BGTactics::Execute(Event& event)
         switch (bgType)
         {
             case BATTLEGROUND_AV: return CheckFlagAv();
+#ifdef MAP_THORN_GORGE
+            case BATTLEGROUND_TG: return checkFlagThornGorge();
+#endif
         }
 
         if (vFlagIds)
@@ -2277,7 +2290,7 @@ bool BGTactics::Execute(Event& event)
     // carrier. Donor mod-playerbots "reset objective force" branch.
     if (getName() == "reset objective force")
     {
-        if (bot->HasAura(BG_WS_SPELL_WARSONG_FLAG) || bot->HasAura(BG_WS_SPELL_SILVERWING_FLAG))
+        if (CarriesBgFlag(bot))
             return false;
 
         ai->StopMoving();
@@ -2539,6 +2552,121 @@ static bool SvNodeStates(BattleGround* bg, uint8 (&states)[BG_SV_DYNAMIC_NODES_C
             return false;
     return true;
 }
+
+#ifdef MAP_THORN_GORGE
+// Thorn Gorge: players standing at a base claim it, and the flag in the middle
+// scores at a base the team holds. The bots of a team split up by GUID rank, so
+// every bot reaches the same split on its own: some run the flag, some stay at
+// the team's bases, the rest go for the bases it doesn't hold.
+bool BGTactics::selectThornGorgeObjective(BattleGround* bg, float& x, float& y, float& z)
+{
+    BattleGroundTG* tg = static_cast<BattleGroundTG*>(bg);
+    Team const team = bot->GetTeam();
+
+    std::vector<uint8> ours;
+    std::vector<uint8> others;
+    for (uint8 node = 0; node < BG_TG_NODES_MAX; ++node)
+        (tg->GetNodeOwner(node) == team ? ours : others).push_back(node);
+
+    auto goTo = [&](WorldObject const* target)
+    {
+        x = target->GetPositionX();
+        y = target->GetPositionY();
+        z = target->GetPositionZ();
+        return true;
+    };
+    auto goToNode = [&](uint8 node)
+    {
+        WorldSafeLocsEntry const* loc = BattleGroundTG::GetNodeLocation(node);
+        if (!loc)
+            return false;
+        x = loc->x;
+        y = loc->y;
+        z = loc->z;
+        return true;
+    };
+    auto nearestNode = [&](std::vector<uint8> const& nodes)
+    {
+        uint8 best = nodes.front();
+        float bestDist = FLT_MAX;
+        for (uint8 node : nodes)
+        {
+            WorldSafeLocsEntry const* loc = BattleGroundTG::GetNodeLocation(node);
+            float const dist = loc ? bot->GetDistance2d(loc->x, loc->y) : FLT_MAX;
+            if (dist < bestDist)
+            {
+                bestDist = dist;
+                best = node;
+            }
+        }
+        return best;
+    };
+
+    // The carrier brings the flag to the nearest base of the team; without one it has to win one first.
+    ObjectGuid const carrierGuid = tg->GetFlagCarrierGuid();
+    if (carrierGuid == bot->GetObjectGuid())
+        return goToNode(nearestNode(ours.empty() ? others : ours));
+
+    uint32 teamBots = 0;
+    uint32 rank = 0;
+    for (auto const& itr : bg->GetPlayers())
+    {
+        Player* p = sObjectMgr.GetPlayer(itr.first);
+        if (!p || p->GetTeam() != team || !PlayerbotAIStorage::Instance().GetAI(p))
+            continue;
+        ++teamBots;
+        if (itr.first.GetCounter() < bot->GetGUIDLow())
+            ++rank;
+    }
+
+    uint32 const runners = std::max<uint32>(1, teamBots / 5);
+    uint32 const defenders = teamBots / 4;
+
+    if (rank < runners && !ours.empty())
+    {
+        // Escort the own carrier, hunt the other team's, or fetch the flag.
+        if (Player* carrier = sObjectMgr.GetPlayer(carrierGuid))
+            if (carrier->IsInWorld() && carrier->GetMapId() == bot->GetMapId())
+                return goTo(carrier);
+        if (GameObject* flag = bot->GetMap()->GetGameObject(tg->GetFlagObjectGuid()))
+            return goTo(flag);
+    }
+
+    if (others.empty() || (rank >= runners && rank < runners + defenders && !ours.empty()))
+        return goToNode(ours[rank % ours.size()]);
+    if (ours.empty() && rank < teamBots / 2 + 1)
+        return goToNode(nearestNode(others));
+    return goToNode(others[rank % others.size()]);
+}
+
+bool BGTactics::checkFlagThornGorge()
+{
+    BattleGround* bg = bot->GetBattleGround();
+    if (!bg || bg->GetStatus() != STATUS_IN_PROGRESS || CarriesBgFlag(bot))
+        return false;
+
+    GameObject* flag = bot->GetMap()->GetGameObject(static_cast<BattleGroundTG*>(bg)->GetFlagObjectGuid());
+    if (!flag || !flag->IsWithinDistInMap(bot, INTERACTION_DISTANCE))
+        return false;
+
+    // The flag in the middle takes a long cast: let it finish.
+    if (bot->IsNonMeleeSpellCasted(false))
+        return true;
+
+    if (bot->IsMounted())
+        bot->RemoveSpellsCausingAura(SPELL_AURA_MOUNTED);
+    if (bot->IsInDisallowedMountForm())
+        bot->RemoveSpellsCausingAura(SPELL_AURA_MOD_SHAPESHIFT);
+
+    ai->StopMoving();
+    flag->Use(bot);
+    if (Spell* spell = bot->GetCurrentSpell(CURRENT_GENERIC_SPELL))
+        ai->WaitForSpellCast(spell);
+    else
+        resetObjective();
+    return true;
+}
+#endif
 
 bool BGTactics::selectObjective(bool reset)
 {
@@ -2870,6 +2998,19 @@ bool BGTactics::selectObjective(bool reset)
         }
         break;
     }
+#ifdef MAP_THORN_GORGE
+    case BATTLEGROUND_TG:
+    {
+        float x, y, z;
+        if (selectThornGorgeObjective(bg, x, y, z))
+        {
+            pos.Set(x, y, z, bg->GetMapId());
+            posMap["bg objective"] = pos;
+            return true;
+        }
+        break;
+    }
+#endif
     case BATTLEGROUND_BR:
     {
         // Blood Ring is a 3v3 arena with no objective: go to the nearest
@@ -3078,7 +3219,7 @@ bool BGTactics::resetObjective()
         return false;
 
     // sometimes change role
-    if (!urand(0, 3) && !(bot->HasAura(BG_WS_SPELL_WARSONG_FLAG) || bot->HasAura(BG_WS_SPELL_SILVERWING_FLAG)))
+    if (!urand(0, 3) && !CarriesBgFlag(bot))
         context->GetValue<uint32>("bg role")->Set(urand(0, 9));
 
     ai::PositionMap& posMap = context->GetValue<ai::PositionMap&>("position")->Get();
@@ -3511,7 +3652,7 @@ bool BGTactics::useBuff()
         return false;
 
     bool needRegen = bot->GetHealthPercent() < sPlayerbotAIConfig.mediumHealth || (AI_VALUE2(bool, "has mana", "self target") && AI_VALUE2(uint8, "mana", "self target") < sPlayerbotAIConfig.mediumMana);
-    bool needSpeed = (bot->HasAura(BG_WS_SPELL_WARSONG_FLAG) || bot->HasAura(BG_WS_SPELL_SILVERWING_FLAG)) || !(teamFlagTaken() || flagTaken());
+    bool needSpeed = CarriesBgFlag(bot) || !(teamFlagTaken() || flagTaken());
     bool foundBuff = false;
 
     for (std::list<ObjectGuid>::iterator i = closeObjects.begin(); i != closeObjects.end(); ++i)
@@ -3534,7 +3675,7 @@ bool BGTactics::useBuff()
             foundBuff = true;
 
         // do not move to Berserk buff if bot is healer or has flag
-        if (!(bot->HasAura(BG_WS_SPELL_WARSONG_FLAG) || bot->HasAura(BG_WS_SPELL_SILVERWING_FLAG)) && !ai->IsHeal(bot) && go->GetEntry() == Buff_Entries[2])
+        if (!CarriesBgFlag(bot) && !ai->IsHeal(bot) && go->GetEntry() == Buff_Entries[2])
             foundBuff = true;
 
         if (foundBuff)
