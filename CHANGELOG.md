@@ -1,6 +1,7 @@
 # Changelog
 
 - Fixed: a bot old enough to mount no longer crashes the server in Warsong Gulch when the world database spawns the flag stands under other guids than 90000 and 90001.
+- Fixed: on VMaNGOS the battleground queue service's bots are no longer refused for having no battlemaster beside them, so bots fill Warsong Gulch, Arathi Basin, Alterac Valley and Sunnyglade Valley there too.
 
 - New: behind `AiPlayerbot.DungeonRunPackFocusSparesTacticUnits` (default 0, recommended on), the run leader's fallback skull for a pulled pack never lands on a unit the boss tactics own, on every step kind — a unit whose entry has its own `ai_boss_tactic` rows (a boss engaged before his boss step, a held whelp) or one a live row names as its target (a `seek_aura`'s or `seek_pull`'s source, a `tank_post`'s unit, a `hold_kill`'s blocker); Zul'Gurub walk 112 skulled Hakkar on the move step before his boss row and the focus order left no damage dealer for the Son the seek's row needs dosed (7/10 fights fully undosed against 17/22 without the focus code), and the fallback skulled Onyxia's held whelps ~85 times a fight.
 

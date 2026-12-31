@@ -698,7 +698,15 @@ bool BattlegroundQueueService::TryQueue(::Player* bot, uint32 queueTypeValue)
     // owns queue/invite/cancellation state (BattleGroundMgr/BattleGroundQueue).
     // Invites are delivered via SMSG_BATTLEFIELD_STATUS and handled by the
     // existing PlayerbotAI BGStatusAction -> HandleBattleFieldPortOpcode path.
+#ifdef TORTOISEBOTS_CORE_VMANGOS
+    // VMaNGOS has no guid 1337 bypass; its minimap queue permission lets a
+    // player join away from a battlemaster.
+    bot->SetBGQueueAllowed(true);
     bot->GetSession()->HandleBattlemasterJoinOpcode(packet);
+    bot->SetBGQueueAllowed(false);
+#else
+    bot->GetSession()->HandleBattlemasterJoinOpcode(packet);
+#endif
 
     const char* name = "BG";
     if (bgType == BATTLEGROUND_WS) name = "WSG";
