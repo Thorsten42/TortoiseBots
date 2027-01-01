@@ -149,7 +149,9 @@ uint32 SpellIdValue::Calculate()
 
             if (!id)
             {
-                highestSpellId = *itr;
+                // Moonkin Form: two ranks without a number, the trained one counts
+                if (!highestSpellId || !sSpellMgr.IsHighRankOfSpell(highestSpellId, *itr))
+                    highestSpellId = *itr;
                 continue;
             }
 
